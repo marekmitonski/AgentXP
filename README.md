@@ -1,7 +1,42 @@
 # AgentXP
 
-Agent AI dla Windows XP i Windows 7. Agent (Claude Code) działa na komputerze z Windows 11,
-a na starym komputerze jest małe okno: wybierasz foldery i piszesz, co ma zrobić.
+**Agent AI dla Windows XP i Windows 7.** Piszesz na starym komputerze, co ma zrobić, a agent czyta, porządkuje i poprawia tam pliki
+oraz uruchamia polecenia. Sam agent (Claude Code) działa na komputerze z Windows 11 w tej samej sieci,
+bo na starym systemie już by się nie uruchomił.
+
+## Pobierz
+
+| Gdzie | Plik | Wymagania |
+|---|---|---|
+| Windows 11 | **[⬇ AgentXP-Serwer.exe](https://github.com/marekmitonski/AgentXP/releases/latest/download/AgentXP-Serwer.exe)** | konto Claude z dostępem do Claude Code, np. Pro lub Max |
+| Windows XP / 7 | **[⬇ AgentXP-Klient.exe](https://github.com/marekmitonski/AgentXP/releases/latest/download/AgentXP-Klient.exe)** | .NET Framework 2.0 lub 3.5 (Windows 7 ma go w systemie) |
+
+Linki prowadzą zawsze do najnowszej wersji. Starsze są na stronie [wydań](https://github.com/marekmitonski/AgentXP/releases).
+Nie ma instalatora, każdy program to jeden plik.
+
+- Windows XP nie otworzy już GitHuba. Pobierz klienta na innym komputerze i przenieś go np. pendrivem.
+- Programy nie są podpisane certyfikatem, więc Windows 11 może ostrzec przy pierwszym uruchomieniu: **Więcej informacji**, potem **Uruchom mimo to**.
+
+> Program był dotąd sprawdzany tylko na Windows 11. Jeśli na prawdziwym XP lub 7 coś nie działa, [zgłoś to](https://github.com/marekmitonski/AgentXP/issues).
+
+## Co potrafi
+
+**Praca na plikach starego komputera**
+- przegląda foldery, szuka plików po nazwie i po treści, czyta teksty i obrazy
+- tworzy, poprawia, kopiuje, przenosi i usuwa pliki, z zachowaniem polskich znaków w starych kodowaniach
+- uruchamia polecenia i programy na starym komputerze, po Twojej zgodzie
+- trudniejsze pliki (PDF, Office) pobiera na Windows 11, tam je obrabia i odsyła wynik
+- szuka informacji w internecie, także gdy stary komputer nie ma do niego dostępu
+
+**Rozmowa na dwóch komputerach**
+- to samo widać na starym komputerze i na Windows 11, z obu można pisać, a kolory pokazują, skąd przyszła wiadomość
+- kilka rozmów naraz, każda z własną nazwą, historią i modelem (np. Opus, Sonnet, Haiku)
+- obrazy wklejane przez Ctrl+V, a na starym komputerze także wycinek ekranu zaznaczany myszą
+
+**Kontrola i wygoda**
+- agent widzi tylko wskazane foldery, a o zgodę na polecenia i usuwanie pyta na starym komputerze
+- serwery w sieci widać na liście, a połączenie wymaga kodu parowania i jest szyfrowane
+- programy same znajdują nowe wersje i proponują ich instalację
 
 ```
  Windows XP / 7                    sieć lokalna               Windows 11
@@ -10,14 +45,6 @@ a na starym komputerze jest małe okno: wybierasz foldery i piszesz, co ma zrobi
 ```
 
 ## Instalacja
-
-Nie ma instalatora, każdy program to jeden plik. Najnowsza wersja do pobrania:
-
-- **[AgentXP-Serwer.exe](https://github.com/marekmitonski/AgentXP/releases/latest/download/AgentXP-Serwer.exe)** na komputer z Windows 11
-- **[AgentXP-Klient.exe](https://github.com/marekmitonski/AgentXP/releases/latest/download/AgentXP-Klient.exe)** na stary komputer.
-  Windows XP nie otworzy już GitHuba, więc pobierz plik na innym komputerze i przenieś go np. pendrivem.
-
-Starsze wersje są na stronie [wydań](https://github.com/marekmitonski/AgentXP/releases).
 
 **Windows 11**
 
@@ -28,7 +55,7 @@ Starsze wersje są na stronie [wydań](https://github.com/marekmitonski/AgentXP/
 **Windows XP / 7**
 
 1. Skopiuj i uruchom `AgentXP-Klient.exe`.
-   - Windows 7: działa od razu.
+   - Windows 7: nic więcej nie trzeba instalować.
    - Windows XP: potrzebny jest .NET Framework 2.0 lub 3.5. Jeśli go nie ma, pojawi się błąd przy starcie.
      Zainstaluj wtedy .NET Framework 3.5 SP1 (wymaga XP SP2 lub nowszego).
 2. Otworzy się lista serwerów widocznych w sieci (później: przycisk **Serwery...**). Wybierz swój, wpisz kod parowania
