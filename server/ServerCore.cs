@@ -14,9 +14,10 @@ namespace AgentXP
 {
     public class Settings
     {
-        public string Code, ClaudePath = "", Model = "";
+        public string Id, Code, ClaudePath = "", Model = "";
         public bool AllowExec;
-        readonly Dictionary<string, string> sessions = new Dictionary<string, string>();
+        readonly Dictionary<string, string> oldSessions = // z wersji 1.0
+            new Dictionary<string, string>();
         readonly object sync = new object();
 
         public static Settings Load()
@@ -24,13 +25,19 @@ namespace AgentXP
             var s = new Settings();
             foreach (var kv in Ini.Load("serwer.ini"))
             {
-                if (kv.Key == "kod") s.Code = kv.Value;
+                if (kv.Key == "id") s.Id = kv.Value;
+                else if (kv.Key == "kod") s.Code = kv.Value;
                 else if (kv.Key == "claude") s.ClaudePath = kv.Value;
                 else if (kv.Key == "model") s.Model = kv.Value;
                 else if (kv.Key == "programy") s.AllowExec = kv.Value == "1";
-                else if (kv.Key.StartsWith("rozmowa.")) s.sessions[kv.Key.Substring(8)] = kv.Value;
+                else if (kv.Key.StartsWith("rozmowa.")) s.oldSessions[kv.Key.Substring(8)] = kv.Value;
             }
-            if (Proto.NormalizeCode(s.Code).Length != 12) { s.Code = Proto.NewCode(); s.Save(); }
+            if (Proto.NormalizeCode(s.Code).Length != 12 || string.IsNullOrEmpty(s.Id))
+            {
+                if (Proto.NormalizeCode(s.Code).Length != 12) s.Code = Proto.NewCode();
+                s.Id = Guid.NewGuid().ToString("N"); // po nim klient poznaje serwer, gdy zmieni się adres
+                s.Save();
+            }
             return s;
         }
 
@@ -40,21 +47,20 @@ namespace AgentXP
             {
                 var l = new List<KeyValuePair<string, string>>();
                 Action<string, string> add = (k, v) => l.Add(new KeyValuePair<string, string>(k, v));
-                add("kod", Code); add("claude", ClaudePath); add("model", Model); add("programy", AllowExec ? "1" : "0");
-                foreach (var kv in sessions) add("rozmowa." + kv.Key, kv.Value);
+                add("id", Id); add("kod", Code); add("claude", ClaudePath); add("model", Model); add("programy", AllowExec ? "1" : "0");
+                foreach (var kv in oldSessions) add("rozmowa." + kv.Key, kv.Value);
                 Ini.Save("serwer.ini", l);
             }
         }
 
-        public string GetSession(string pc) { lock (sync) { string v; return sessions.TryGetValue(pc, out v) ? v : ""; } }
-
-        public void SetSession(string pc, string id)
+        public string TakeOldSession(string pc)
         {
             lock (sync)
             {
-                if (GetSession(pc) == id) return;
-                if (id == "") sessions.Remove(pc); else sessions[pc] = id;
-                Save();
+                string v;
+                if (!oldSessions.TryGetValue(pc, out v)) return "";
+                oldSessions.Remove(pc);
+                return v;
             }
         }
     }
@@ -64,6 +70,10 @@ namespace AgentXP
         public readonly Settings Settings = Settings.Load();
         public event Action<string> Log = delegate { };
         public event Action ClientsChanged = delegate { };
+        public event Action BooksChanged = delegate { };
+        readonly Dictionary<string, Book> books = new Dictionary<string, Book>(StringComparer.OrdinalIgnoreCase);
+        volatile List<AgentModel> models = new List<AgentModel> {
+            new AgentModel { Id = "", Name = "Domyślny konta" } }; // do czasu pobrania listy z Claude
         readonly List<ClientSession> clients = new List<ClientSession>();
         TcpListener tcp;
         UdpClient udp;
@@ -71,6 +81,39 @@ namespace AgentXP
 
         public List<ClientSession> Clients { get { lock (clients) return clients.ToList(); } }
         public void Write(string s) { Log(s); }
+
+        public readonly Updater Updater;
+
+        public ServerCore()
+        {
+            Updater = new Updater(Write);
+            if (!Directory.Exists(Book.Root)) return;
+            foreach (var d in Directory.GetDirectories(Book.Root, "PC-*")) BookOf(Path.GetFileName(d).Substring(3));
+        }
+
+        public List<Book> Books { get { lock (books) return books.Values.OrderBy(b => b.Name).ToList(); } }
+
+        Book BookOf(string pc)
+        {
+            lock (books)
+            {
+                Book b;
+                if (!books.TryGetValue(pc, out b)) books[pc] = b = new Book(this, pc);
+                return b;
+            }
+        }
+
+        public Msg ModelsMsg()
+        {
+            return new Msg("models").Set("list", string.Join("\n", models.Select(m => m.Id + "\t" + m.Name)));
+        }
+
+        public void SetModels(List<AgentModel> l)
+        {
+            if (l.Count == 0) return;
+            models = l;
+            foreach (var b in Books) b.SendModels();
+        }
 
         public static string WorkRoot
         {
@@ -81,6 +124,8 @@ namespace AgentXP
                     ? Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments) : home, "AgentXP");
             }
         }
+
+        public static string WorkspaceOf(string pc) { return Path.Combine(WorkRoot, "PC-" + pc); }
 
         public void Start()
         {
@@ -132,7 +177,8 @@ namespace AgentXP
 
         void DiscoveryLoop()
         {
-            byte[] reply = Encoding.UTF8.GetBytes(Proto.Announce + Proto.Port);
+            // Tylko nazwa i adres. Bez kodu parowania serwer nic więcej nie powie.
+            byte[] reply = Encoding.UTF8.GetBytes(Proto.Announce + Proto.Port + "|" + Settings.Id + "|" + Environment.MachineName);
             while (true)
             {
                 try
@@ -155,7 +201,7 @@ namespace AgentXP
             while (true)
             {
                 Thread.Sleep(Proto.PingMs);
-                foreach (var c in Clients) c.TrySend(new Msg("ping"));
+                foreach (var c in Clients) c.Post(new Msg("ping"));
             }
         }
 
@@ -169,11 +215,21 @@ namespace AgentXP
                 var ch = Proto.Handshake(t, psk, true);
                 var hello = ch.Receive();
                 if (hello.Type != "hello") return;
+                byte[] newer = App.Newer(App.Version, hello.Str("app")) ? Updater.ClientExe() : null;
+                var update = newer == null ? null : new Msg("update").Set("version", App.Version).Set("data", newer);
+                if (hello.Num("proto") != Proto.Version)
+                {
+                    // Początek rozmowy (hello, update) musi zostać taki sam we wszystkich wersjach, inaczej klient się nie zaktualizuje.
+                    Log("Na komputerze " + hello.Str("name") + " (" + ip + ") jest inna wersja programu. "
+                        + (update == null ? "Skopiuj tam aktualny AgentXP-Klient.exe." : "Wysyłam mu nową."));
+                    ch.Send(new Msg("hello").Set("proto", Proto.Version).Set("app", App.Version).Set("name", Environment.MachineName));
+                    if (update != null) { ch.Send(update); ch.Receive(); } // czekamy, aż klient odbierze i się rozłączy
+                    return;
+                }
                 ch.SetReadTimeout(Proto.ReadTimeoutMs);
                 s = new ClientSession(this, ch, hello, ip);
                 // Powitanie musi wyjść przed wpisem na listę, żeby nie wyprzedził go ping.
-                ch.Send(new Msg("hello").Set("name", Environment.MachineName)
-                    .Set("resumed", Settings.GetSession(s.Name) != "" ? 1 : 0));
+                s.Post(new Msg("hello").Set("proto", Proto.Version).Set("app", App.Version).Set("id", Settings.Id).Set("name", Environment.MachineName));
                 List<ClientSession> old;
                 lock (clients)
                 {
@@ -183,7 +239,11 @@ namespace AgentXP
                 }
                 foreach (var o in old) o.Close();
                 Log("Połączono: " + s.Name + " (" + s.Os + ", " + ip + ")");
+                s.Book = BookOf(s.Name);
+                s.Book.Connect(s);
+                if (update != null) s.Post(update);
                 ClientsChanged();
+                BooksChanged();
                 s.ReadLoop();
             }
             catch (CryptographicException) { Log("Odrzucono połączenie z " + ip + ": zły kod parowania."); }
@@ -204,7 +264,7 @@ namespace AgentXP
     /// Jeden podłączony stary komputer.
     public class ClientSession
     {
-        class Pending { public readonly ManualResetEvent Done = new ManualResetEvent(false); public volatile Msg Reply; }
+        class Pending { public string Thread; public readonly ManualResetEvent Done = new ManualResetEvent(false); public volatile Msg Reply; }
 
         public readonly ServerCore Server;
         public readonly string Name, Ip;
@@ -212,9 +272,10 @@ namespace AgentXP
         public int Ansi, Oem;
         readonly Channel ch;
         readonly ConcurrentDictionary<string, Pending> pending = new ConcurrentDictionary<string, Pending>();
-        readonly AgentRunner agent;
+        readonly BlockingCollection<Msg> outbox = new BlockingCollection<Msg>();
+        public Book Book;
         volatile bool closed;
-        int nextId, busy;
+        int nextId;
 
         public bool Closed { get { return closed; } }
 
@@ -225,11 +286,10 @@ namespace AgentXP
             Name = safe == "" ? "PC" : safe.Length > 40 ? safe.Substring(0, 40) : safe;
             SetInfo(hello);
             Directory.CreateDirectory(Workspace);
-            agent = new AgentRunner(this);
+            new Thread(SendLoop) { IsBackground = true }.Start();
         }
 
-        // Przedrostek omija nazwy zastrzeżone w Windows, np. komputer o nazwie "CON".
-        public string Workspace { get { return Path.Combine(ServerCore.WorkRoot, "PC-" + Name); } }
+        public string Workspace { get { return ServerCore.WorkspaceOf(Name); } }
 
         void SetInfo(Msg m)
         {
@@ -257,64 +317,64 @@ namespace AgentXP
                         if (pending.TryRemove(m.Str("id"), out p)) { p.Reply = m; p.Done.Set(); }
                         break;
                     case "info": SetInfo(m); break;
-                    case "chat": StartChat(m.Str("text")); break;
-                    case "stop": agent.Stop(); ReleasePending(); break;
-                    case "new": if (busy == 0) Server.Settings.SetSession(Name, ""); break;
+                    case "pong": break;
+                    default: Book.Handle(m, ChatPanel.FromPc, Post); break;
                 }
             }
         }
 
-        void StartChat(string text)
+        /// Wysyła w tle, w kolejności wywołań. Nie czeka na sieć, więc można wołać pod blokadą.
+        public void Post(Msg m)
         {
-            if (Interlocked.CompareExchange(ref busy, 1, 0) != 0) return;
-            Server.Write(Name + " pisze: " + (text.Length > 200 ? text.Substring(0, 200) + "..." : text).Replace("\r\n", " ").Replace('\n', ' '));
-            new Thread(() =>
-            {
-                try { agent.Run(text); }
-                catch (Exception e) { Text("error", "Błąd serwera: " + e.Message + "\n"); Server.Write("Błąd: " + e); }
-                finally
-                {
-                    Interlocked.Exchange(ref busy, 0);
-                    TrySend(new Msg("done"));
-                }
-            }) { IsBackground = true }.Start();
+            if (closed) return;
+            try { outbox.Add(m); } catch (InvalidOperationException) { }
         }
 
-        public void Text(string kind, string text) { TrySend(new Msg("text").Set("kind", kind).Set("text", text)); }
-
-        public bool TrySend(Msg m)
+        void SendLoop()
         {
-            if (closed) return false;
-            try { ch.Send(m); return true; }
-            catch (Exception) { ch.Close(); return false; }
+            try { foreach (var m in outbox.GetConsumingEnumerable()) ch.Send(m); }
+            catch (Exception) { ch.Close(); } // ReadLoop zauważy to i posprząta
         }
 
         /// Wykonuje operację na starym komputerze i czeka na wynik (także na zgodę użytkownika).
-        public Msg Call(Msg q)
+        public Msg Call(string thread, Msg q)
         {
             string id = Interlocked.Increment(ref nextId).ToString();
-            var p = new Pending();
+            var p = new Pending { Thread = thread };
             pending[id] = p;
             Pending gone;
-            if (!TrySend(q.Set("id", id)) || closed) { pending.TryRemove(id, out gone); throw new IOException("Stary komputer jest rozłączony."); }
+            Post(q.Set("id", id).Set("thread", thread));
+            if (closed) { pending.TryRemove(id, out gone); throw new IOException("Stary komputer jest rozłączony."); }
             if (!p.Done.WaitOne(TimeSpan.FromMinutes(40))) { pending.TryRemove(id, out gone); throw new IOException("Stary komputer nie odpowiedział."); }
             if (p.Reply == null) throw new IOException("Przerwano operację.");
             if (p.Reply.Num("ok") != 1) throw new IOException(p.Reply.Str("error"));
             return p.Reply;
         }
 
-        void ReleasePending()
+        /// Przerywa operacje jednego wątku rozmowy (null = wszystkich).
+        void ReleasePending(string thread)
         {
-            foreach (var k in pending.Keys) { Pending p; if (pending.TryRemove(k, out p)) p.Done.Set(); }
+            foreach (var kv in pending)
+            {
+                Pending p;
+                if ((thread == null || kv.Value.Thread == thread) && pending.TryRemove(kv.Key, out p)) p.Done.Set();
+            }
+        }
+
+        public void Cancel(string thread)
+        {
+            Post(new Msg("cancel").Set("thread", thread));
+            ReleasePending(thread);
         }
 
         public void Close()
         {
             if (closed) return;
             closed = true;
+            outbox.CompleteAdding();
             ch.Close();
-            agent.Stop();
-            ReleasePending();
+            ReleasePending(null);
+            if (Book != null) Book.Disconnect(this);
         }
     }
 }

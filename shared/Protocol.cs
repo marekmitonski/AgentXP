@@ -12,8 +12,9 @@ namespace AgentXP
     public static class Proto
     {
         public const int Port = 47800;             // TCP (praca) i UDP (wyszukiwanie)
+        public const int Version = 3;              // klient i serwer muszą mieć tę samą
         public const string Discover = "AGENTXP-DISCOVER1";
-        public const string Announce = "AGENTXP-SERVER1|";
+        public const string Announce = "AGENTXP-SERVER1|"; // port|id|nazwa
         public const int Chunk = 1024 * 1024;      // porcja przy przesyłaniu plików
         public const int MaxFrame = 16 * 1024 * 1024;
         public const int MaxFirstFrame = 64 * 1024; // zanim druga strona udowodni, że zna kod

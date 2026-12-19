@@ -30,7 +30,7 @@ namespace AgentXP
             Console.OutputEncoding = Encoding.UTF8;
             string root = Path.GetFullPath(a[0]);
             ops = new FileOps();
-            ops.Approve = delegate(string k, string t) { asked = k; return answer; };
+            ops.Approve = delegate(Turn u, string k, string t) { asked = k; return answer; };
             if (a.Length > 1) return Chat(root, a);
 
             string rw = Path.Combine(root, "rw"), ro = Path.Combine(root, "ro"), outside = Path.Combine(root, "rw-obok");
@@ -40,6 +40,7 @@ namespace AgentXP
             ops.Shares = new List<Share>(new Share[] { new Share(rw, true), new Share(ro, false) });
 
             Crypto();
+            Servers();
             ops.Mode = FileOps.AskDangerous;
             Check("odczyt z udostępnionego", Ok(Do(Op("read", ro + "\\a.txt"))));
             Check("folder o podobnej nazwie jest poza zakresem", !Ok(Do(Op("read", outside + "\\tajne.txt"))));
@@ -77,6 +78,14 @@ namespace AgentXP
             r = Do(Op("run", "").Set("command", "ping -n 30 127.0.0.1"));
             Check("Stop przerywa polecenie", !Ok(r) && (DateTime.Now - t0).TotalSeconds < 10);
 
+            string other = null;
+            Thread two = new Thread(delegate() { other = ops.Execute(Op("run", "").Set("thread", "B").Set("command", "ping -n 3 127.0.0.1 >nul & echo koniec")).Str("ok"); });
+            two.Start();
+            new Thread(delegate() { Thread.Sleep(700); ops.EndTurn("A"); }).Start();
+            r = Do(Op("run", "").Set("thread", "A").Set("command", "ping -n 30 127.0.0.1"));
+            two.Join();
+            Check("Stop w jednym wątku nie przerywa drugiego", !Ok(r) && other == "1");
+
             Check("szukanie w treści (cp1250)", Do(Op("find", ro).Set("text", "GĘŚLĄ")).Str("text").Contains("a.txt:1:"));
             Check("szukanie po nazwie", Do(Op("find", rw).Set("name", "*.TXT")).Str("text").Contains("n.txt"));
             Check("kopiowanie folderu", Ok(Do(Op("copy", rw + "\\sub").Set("to", rw + "\\sub2"))) && File.Exists(rw + "\\sub2\\n.txt"));
@@ -87,6 +96,17 @@ namespace AgentXP
 
             Console.WriteLine(failed == 0 ? "Wszystko działa." : "Błędów: " + failed);
             return failed;
+        }
+
+        static void Servers()
+        {
+            System.Net.IPAddress ip = System.Net.IPAddress.Parse("10.0.0.5");
+            FoundServer f = ClientCore.ParseAnnounce(Proto.Announce + "47800|abc|BIURO", ip);
+            Check("ogłoszenie serwera", f != null && f.Id == "abc" && f.Name == "BIURO" && f.Ep.Port == 47800);
+            Check("śmieci zamiast ogłoszenia", ClientCore.ParseAnnounce("x", ip) == null && ClientCore.ParseAnnounce(Proto.Announce + "47800", ip) == null
+                && ClientCore.ParseAnnounce(Proto.Announce + "0|a|b", ip) == null);
+            SavedServer s = SavedServer.Parse("abc|10.0.0.5|ABCD-EFGH-2345|BIURO");
+            Check("zapisany serwer", s != null && s.Code == "ABCD-EFGH-2345" && s.ToString() == "abc|10.0.0.5|ABCD-EFGH-2345|BIURO");
         }
 
         static bool SettingsBlocked()
@@ -114,23 +134,33 @@ namespace AgentXP
         {
             answer = a.Length < 5 || a[4] != "nie";
             ClientCore core = new ClientCore();
-            ManualResetEvent done = new ManualResetEvent(false), up = new ManualResetEvent(false);
+            ManualResetEvent done = new ManualResetEvent(false), up = new ManualResetEvent(false), opened = new ManualResetEvent(false);
             core.Ops.Shares = new List<Share>(new Share[] { new Share(Path.Combine(root, "rw"), true) });
-            core.Ops.Approve = delegate(string k, string t) { Console.WriteLine("\n<<ZGODA? " + t.Replace("\r\n", " ") + " => " + answer + ">>"); return answer; };
+            core.Ops.Approve = delegate(Turn u, string k, string t) { Console.WriteLine("\n<<ZGODA? " + t.Replace("\r\n", " ") + " => " + answer + ">>"); return answer; };
             core.OnStatus = delegate(string t, bool c) { Console.WriteLine("<<" + t + ">>"); if (c) up.Set(); };
+            string thread = null;
             core.OnMessage = delegate(Msg m)
             {
+                if (m.Type == "models") Console.WriteLine(m.Str("list"));
+                if (m.Type == "opened") { thread = m.Str("thread"); opened.Set(); }
                 if (m.Type == "text") Console.Write(m.Str("text"));
                 if (m.Type == "done") done.Set();
             };
-            core.Start(a[2], "");
+            foreach (FoundServer f in ClientCore.Discover("", 1500)) Console.WriteLine("<<W sieci: " + f.Name + " " + f.Ep + " " + f.Id + ">>");
+            SavedServer sv = new SavedServer();
+            sv.Code = a[2];
+            core.Start(sv);
             if (!up.WaitOne(15000, false)) { core.Stop(); return 2; }
-            core.Send(new Msg("chat").Set("text", a[3]));
+            core.Send(new Msg("new"));
+            opened.WaitOne(5000, false);
+            string model = Environment.GetEnvironmentVariable("AGENTXP_MODEL");
+            if (!string.IsNullOrEmpty(model)) core.Send(new Msg("model").Set("thread", thread).Set("model", model));
+            core.Send(new Msg("chat").Set("thread", thread).Set("text", a[3]));
             if (a.Length > 4 && a[4] == "stop")
             {
                 done.WaitOne(12000, false);
                 core.Ops.CancelAll();
-                core.Send(new Msg("stop"));
+                core.Send(new Msg("stop").Set("thread", thread));
             }
             bool ok = done.WaitOne(240000, false);
             Console.WriteLine();

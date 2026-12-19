@@ -17,6 +17,7 @@ namespace AgentXP
         static void Main(string[] args)
         {
             if (args.Length == 2 && args[0] == "--mcp") { McpBridge.Run(args[1]); return; }
+            App.FinishUpdate(args);
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             var core = new ServerCore();
@@ -27,6 +28,7 @@ namespace AgentXP
                 MessageBox.Show("Nie można uruchomić serwera (port " + Proto.Port + "). Czy AgentXP-Serwer już działa?\n\n" + e.Message, "AgentXP");
                 return;
             }
+            core.Updater.Start();
             Application.Run(form);
             core.Stop();
         }
@@ -38,15 +40,34 @@ namespace AgentXP
         readonly TextBox code = new TextBox(), log = new TextBox();
         readonly Label claude = new Label(), clients = new Label(), ips = new Label();
         readonly NotifyIcon tray = new NotifyIcon();
+        readonly TabControl tabs = new TabControl();
+        readonly TabPage chatPage = new TabPage("Rozmowy"), setupPage = new TabPage("Parowanie i ustawienia");
+        readonly ComboBox pcs = new ComboBox();
+        ChatPanel panel;
+        Book book;
+        Action<Msg> viewer;
+
+        readonly Button update = new Button();
+        readonly Label updateInfo = new Label();
+        const string Title = "AgentXP-Serwer " + App.Version;
 
         public ServerForm(ServerCore c)
         {
             core = c;
-            Text = "AgentXP-Serwer";
+            Text = Title;
             Font = new Font("Segoe UI", 9f);
-            ClientSize = new Size(640, 500);
-            MinimumSize = new Size(656, 440);
+            ClientSize = new Size(940, 640);
+            MinimumSize = new Size(760, 500);
             StartPosition = FormStartPosition.CenterScreen;
+
+            // Strony muszą mieć rozmiar, zanim dostaną zakotwiczone kontrolki.
+            chatPage.Size = setupPage.Size = new Size(932, 610);
+            chatPage.UseVisualStyleBackColor = setupPage.UseVisualStyleBackColor = true;
+            tabs.Dock = DockStyle.Fill;
+            tabs.TabPages.Add(chatPage);
+            tabs.TabPages.Add(setupPage);
+            Controls.Add(tabs);
+            BuildChat();
 
             AddLabel("Kod parowania (wpisz go na starym komputerze):", 14, 14);
             code.SetBounds(16, 36, 230, 34);
@@ -54,44 +75,31 @@ namespace AgentXP
             code.Font = new Font("Consolas", 16f, FontStyle.Bold);
             code.TextAlign = HorizontalAlignment.Center;
             code.Text = core.Settings.Code;
-            Controls.Add(code);
+            setupPage.Controls.Add(code);
             AddButton("Nowy kod", 256, 37, 90, () =>
             {
                 if (MessageBox.Show(this, "Połączone komputery trzeba będzie sparować od nowa. Zmienić kod?", Text, MessageBoxButtons.YesNo) != DialogResult.Yes) return;
                 core.ChangeCode();
                 code.Text = core.Settings.Code;
             });
-            ips.SetBounds(360, 14, 270, 58);
-            ips.Text = "Adres tego komputera:\n" + Addresses();
-            Controls.Add(ips);
+            ips.SetBounds(360, 14, 550, 58);
+            ips.Text = "Na starym komputerze ten serwer jest widoczny jako:\n" + Environment.MachineName + "  (" + Addresses() + ")";
+            setupPage.Controls.Add(ips);
 
             claude.SetBounds(14, 84, 330, 20);
             claude.Text = "Claude: sprawdzam...";
-            Controls.Add(claude);
+            setupPage.Controls.Add(claude);
             AddButton("Zainstaluj / zaloguj Claude", 360, 78, 170, SetupClaude);
             AddButton("Sprawdź", 536, 78, 88, CheckClaude);
 
-            clients.SetBounds(14, 112, 610, 20);
-            Controls.Add(clients);
+            clients.SetBounds(14, 112, 900, 20);
+            setupPage.Controls.Add(clients);
 
             var exec = new CheckBox { Text = "Agent może uruchamiać programy na tym komputerze (Windows 11)", Checked = core.Settings.AllowExec };
             exec.SetBounds(16, 138, 420, 22);
             exec.CheckedChanged += delegate { core.Settings.AllowExec = exec.Checked; core.Settings.Save(); };
             new ToolTip().SetToolTip(exec, "Potrzebne do pracy z dokumentami Office, kompilacji itp.\nTakie programy nie są ograniczone do folderu roboczego.");
-            Controls.Add(exec);
-            AddLabel("Model:", 450, 141);
-            var model = new ComboBox { DropDownStyle = ComboBoxStyle.DropDown };
-            model.Items.AddRange(new object[] { "domyślny", "opus", "sonnet", "haiku" });
-            model.SetBounds(504, 137, 120, 24);
-            model.Text = core.Settings.Model == "" ? "domyślny" : core.Settings.Model;
-            model.TextChanged += delegate
-            {
-                string m = model.Text.Trim();
-                core.Settings.Model = m == "domyślny" ? "" : m;
-                core.Settings.Save();
-            };
-            Controls.Add(model);
-
+            setupPage.Controls.Add(exec);
             AddButton("Odblokuj w zaporze", 16, 168, 150, Firewall);
             AddButton("Folder roboczy", 174, 168, 120, () =>
             {
@@ -99,13 +107,21 @@ namespace AgentXP
                 Process.Start(ServerCore.WorkRoot);
             });
 
+            update.SetBounds(302, 168, 160, 28);
+            update.Text = "Sprawdź aktualizacje";
+            update.Click += delegate { if (core.Updater.Ready == "") Task.Run(() => core.Updater.Check()); else InstallUpdate(); };
+            setupPage.Controls.Add(update);
+            updateInfo.SetBounds(470, 174, 450, 20);
+            setupPage.Controls.Add(updateInfo);
+            core.Updater.Changed += () => Ui(ShowUpdate);
+
             log.Multiline = true;
             log.ReadOnly = true;
             log.ScrollBars = ScrollBars.Vertical;
             log.BackColor = Color.White;
-            log.SetBounds(16, 206, 608, 280);
+            log.SetBounds(16, 206, 900, 390);
             log.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-            Controls.Add(log);
+            setupPage.Controls.Add(log);
 
             tray.Icon = SystemIcons.Application;
             tray.Text = "AgentXP-Serwer";
@@ -118,10 +134,94 @@ namespace AgentXP
                 if (log.TextLength > 500000) log.Clear();
                 log.AppendText(DateTime.Now.ToString("HH:mm:ss") + "  " + s + "\r\n");
             });
-            core.ClientsChanged += () => Ui(ShowClients);
+            core.ClientsChanged += () => Ui(() => { ShowClients(); ShowBooks(); });
+            core.BooksChanged += () => Ui(ShowBooks);
             CreateHandle(); // komunikaty mogą przyjść, zanim okno się pokaże
             ShowClients();
+            ShowBooks();
+            if (core.Books.Count == 0) tabs.SelectedTab = setupPage;
             CheckClaude();
+        }
+
+        // ---------- rozmowy ----------
+
+        class PcItem
+        {
+            public Book Book;
+            public override string ToString() { return Book.Name + (Book.Online ? "  (połączony)" : "  (rozłączony)"); }
+        }
+
+        void BuildChat()
+        {
+            chatPage.Controls.Add(new Label { Text = "Stary komputer:", AutoSize = true, Location = new Point(10, 12) });
+            pcs.DropDownStyle = ComboBoxStyle.DropDownList;
+            pcs.SetBounds(108, 8, 280, 24);
+            pcs.SelectedIndexChanged += delegate { if (pcs.SelectedItem != null) ShowBook(((PcItem)pcs.SelectedItem).Book); };
+            chatPage.Controls.Add(pcs);
+            panel = new ChatPanel(ChatPanel.FromServer, Font, 0);
+            panel.SetBounds(0, 38, 932, 572);
+            panel.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            panel.SetOnline(false, "Żaden komputer nie był połączony");
+            panel.Post = m =>
+            {
+                var b = book; var v = viewer;
+                if (b == null) return false;
+                // "Stop" zamyka proces i chwilę czeka, a okno nie powinno
+                if (m.Type == "stop") Task.Run(() => b.Handle(m, ChatPanel.FromServer, v));
+                else b.Handle(m, ChatPanel.FromServer, v);
+                return true;
+            };
+            chatPage.Controls.Add(panel);
+        }
+
+        void ShowBook(Book b)
+        {
+            if (b != book)
+            {
+                if (book != null) book.Detach(viewer);
+                panel.Reset();
+                book = b;
+                viewer = m => Ui(() => { if (book == b) panel.Receive(m); });
+                b.Attach(viewer);
+            }
+            panel.SetOnline(b.Online, "Komputer rozłączony, można tylko czytać");
+        }
+
+        void ShowBooks()
+        {
+            var l = core.Books;
+            if (l.Count == 0) return;
+            // Bez wyboru: pokaż komputer, który jest połączony.
+            var want = book ?? l.FirstOrDefault(b => b.Online) ?? l[0];
+            pcs.BeginUpdate();
+            pcs.Items.Clear();
+            foreach (var b in l) pcs.Items.Add(new PcItem { Book = b });
+            pcs.SelectedIndex = l.IndexOf(want);
+            pcs.EndUpdate();
+        }
+
+        // ---------- ustawienia ----------
+
+        void ShowUpdate()
+        {
+            string v = core.Updater.Ready;
+            updateInfo.Text = core.Updater.Status;
+            if (v == "") return;
+            bool first = !Text.Contains(v);
+            update.Text = "Zainstaluj " + v;
+            update.Font = new Font(Font, FontStyle.Bold);
+            updateInfo.ForeColor = Color.Green;
+            Text = Title + " - jest nowa wersja " + v;
+            if (first && tray.Visible) tray.ShowBalloonTip(10000, "AgentXP", "Jest nowa wersja " + v + ".", ToolTipIcon.Info);
+        }
+
+        void InstallUpdate()
+        {
+            string busy = core.Books.Any(b => b.Busy) ? "Agent właśnie pracuje i zostanie przerwany.\n\n" : "";
+            if (MessageBox.Show(this, busy + "Zainstalować wersję " + core.Updater.Ready + "? Serwer uruchomi się ponownie, a stare komputery połączą się same i zaproponują aktualizację u siebie.",
+                Text, MessageBoxButtons.YesNo) != DialogResult.Yes) return;
+            core.Updater.Install();
+            Close();
         }
 
         void Ui(Action a)
@@ -129,14 +229,14 @@ namespace AgentXP
             try { if (IsHandleCreated && !IsDisposed) BeginInvoke(a); } catch (InvalidOperationException) { }
         }
 
-        void AddLabel(string t, int x, int y) { Controls.Add(new Label { Text = t, AutoSize = true, Location = new Point(x, y) }); }
+        void AddLabel(string t, int x, int y) { setupPage.Controls.Add(new Label { Text = t, AutoSize = true, Location = new Point(x, y) }); }
 
         void AddButton(string t, int x, int y, int w, Action a)
         {
             var b = new Button { Text = t };
             b.SetBounds(x, y, w, 28);
             b.Click += delegate { try { a(); } catch (Exception e) { MessageBox.Show(this, e.Message, Text); } };
-            Controls.Add(b);
+            setupPage.Controls.Add(b);
         }
 
         static string Addresses()
@@ -161,14 +261,24 @@ namespace AgentXP
             Task.Run(() =>
             {
                 string t; bool ok = false;
+                string found = null;
                 try
                 {
                     string exe = Claude.Find(core.Settings.ClaudePath);
+                    found = exe;
                     if (exe == null) t = "Claude: nie znaleziono Claude Code";
                     else { ok = Claude.LoggedIn(exe); t = ok ? "Claude: gotowy, konto zalogowane" : "Claude: trzeba się zalogować"; }
                 }
                 catch (Exception e) { t = "Claude: " + e.Message; }
                 Ui(() => { claude.Text = t; claude.ForeColor = ok ? Color.Green : Color.Firebrick; });
+                if (!ok) return;
+                try
+                {
+                    var l = Claude.Models(found);
+                    core.SetModels(l);
+                    core.Write(l.Count == 0 ? "Claude nie podał listy modeli." : "Dostępne modele: " + (l.Count - 1));
+                }
+                catch (Exception e) { core.Write("Nie udało się pobrać listy modeli: " + e.Message); }
             });
         }
 

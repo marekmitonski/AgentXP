@@ -17,7 +17,17 @@ namespace AgentXP
         public Share(string p, bool w) { Path = p; Write = w; }
     }
 
-    public delegate bool ApproveHandler(string kind, string text);
+    public delegate bool ApproveHandler(Turn turn, string kind, string text);
+
+    /// Operacje jednego wątku rozmowy do końca bieżącej odpowiedzi. "Stop" w jednym wątku nie rusza pozostałych.
+    public class Turn
+    {
+        public readonly string Thread;
+        public volatile bool Cancelled, WritesAllowed;
+        internal readonly List<Process> Running = new List<Process>();
+        internal readonly Dictionary<string, string> Uploads = new Dictionary<string, string>();
+        public Turn(string thread) { Thread = thread; }
+    }
 
     public class OpError : Exception { public OpError(string m) : base(m) { } }
 
@@ -27,14 +37,11 @@ namespace AgentXP
 
         public ApproveHandler Approve;          // pokazuje okno z pytaniem
         public volatile int Mode = AskDangerous;
-        public volatile bool WritesAllowedThisTurn;
 
         List<Share> shares = new List<Share>();
         readonly object sync = new object();
-        readonly List<Process> running = new List<Process>();
-        readonly Dictionary<string, string> uploads = new Dictionary<string, string>();
-        volatile int generation;                // rośnie przy każdym "Stop"
-        [ThreadStatic] static int myGeneration;
+        readonly Dictionary<string, Turn> turns = new Dictionary<string, Turn>();
+        [ThreadStatic] static Turn turn;        // do której odpowiedzi należy operacja z tego wątku systemowego
 
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
         static extern int GetLongPathName(string s, StringBuilder l, int n);
@@ -52,24 +59,37 @@ namespace AgentXP
             set { lock (sync) shares = new List<Share>(value); }
         }
 
-        public void CancelAll()
+        /// Kończy odpowiedź w danym wątku rozmowy: przerywa polecenia, sprząta niedokończone pliki i cofa zgodę na zapisy.
+        public void EndTurn(string thread)
         {
-            generation++;
-            List<Process> l;
-            lock (running) l = new List<Process>(running);
-            foreach (Process p in l) KillTree(p);
-            lock (uploads)
+            Turn t;
+            lock (turns)
             {
-                foreach (string t in uploads.Values) try { File.Delete(t); } catch { }
-                uploads.Clear();
+                if (!turns.TryGetValue(thread, out t)) return;
+                turns.Remove(thread);
+                t.Cancelled = true;
+            }
+            List<Process> l;
+            lock (t.Running) l = new List<Process>(t.Running);
+            foreach (Process p in l) KillTree(p);
+            lock (t.Uploads)
+            {
+                foreach (string f in t.Uploads.Values) try { File.Delete(f); } catch { }
+                t.Uploads.Clear();
             }
         }
 
-        public void BeginTurn() { WritesAllowedThisTurn = false; }
+        public void CancelAll()
+        {
+            List<string> l;
+            lock (turns) l = new List<string>(turns.Keys);
+            foreach (string t in l) EndTurn(t);
+        }
 
         public Msg Execute(Msg q)
         {
-            myGeneration = generation;
+            string id = q.Str("thread");
+            lock (turns) if (!turns.TryGetValue(id, out turn)) turns[id] = turn = new Turn(id);
             Msg r = new Msg("res").Set("id", q.Str("id"));
             try
             {
@@ -106,17 +126,17 @@ namespace AgentXP
         void Ask(string kind, string text)
         {
             CheckCancelled();
-            if (Approve == null || !Approve(kind, text))
+            if (Approve == null || !Approve(turn, kind, text))
                 throw new OpError("Użytkownik nie wyraził zgody na tę operację. Nie próbuj jej wykonać inną drogą.");
             CheckCancelled();
         }
 
-        void CheckCancelled() { if (myGeneration != generation) throw new OpError("Przerwano przez użytkownika."); }
+        void CheckCancelled() { if (turn.Cancelled) throw new OpError("Przerwano przez użytkownika."); }
 
         void AskWrite(string text)
         {
             CheckCancelled();
-            if (Mode == AskAll && !WritesAllowedThisTurn) Ask("write", text);
+            if (Mode == AskAll && !turn.WritesAllowed) Ask("write", text);
         }
 
         // ---------- ścieżki ----------
@@ -325,9 +345,9 @@ namespace AgentXP
                     + (q.Str("note") == "" ? "" : "\r\n\r\n" + q.Str("note")));
                 Directory.CreateDirectory(Path.GetDirectoryName(p));
                 tmp = p + "." + Guid.NewGuid().ToString("N").Substring(0, 8) + ".axp~";
-                lock (uploads) uploads[id] = tmp;
+                lock (turn.Uploads) turn.Uploads[id] = tmp;
             }
-            else lock (uploads) if (!uploads.TryGetValue(id, out tmp)) throw new OpError("Przerwane przesyłanie pliku.");
+            else lock (turn.Uploads) if (!turn.Uploads.TryGetValue(id, out tmp)) throw new OpError("Przerwane przesyłanie pliku.");
 
             try
             {
@@ -346,11 +366,11 @@ namespace AgentXP
                     File.Replace(tmp, p, null, true);
                 }
                 else File.Move(tmp, p);
-                lock (uploads) uploads.Remove(id);
+                lock (turn.Uploads) turn.Uploads.Remove(id);
             }
             catch
             {
-                lock (uploads) uploads.Remove(id);
+                lock (turn.Uploads) turn.Uploads.Remove(id);
                 try { File.Delete(tmp); } catch { }
                 throw;
             }
@@ -485,12 +505,12 @@ namespace AgentXP
             MemoryStream output = new MemoryStream();
             using (Process p = Process.Start(si))
             {
-                lock (running) running.Add(p);
+                lock (turn.Running) turn.Running.Add(p);
                 try
                 {
                     p.StandardInput.Close();
                     Thread t1 = Pump(p.StandardOutput.BaseStream, output), t2 = Pump(p.StandardError.BaseStream, output);
-                    if (myGeneration != generation) KillTree(p);
+                    if (turn.Cancelled) KillTree(p);
                     bool done = p.WaitForExit(timeout * 1000);
                     if (!done) { KillTree(p); p.WaitForExit(5000); }
                     // Program uruchomiony przez "start" trzyma otwarte wyjście, więc nie czekamy bez końca.
@@ -499,7 +519,7 @@ namespace AgentXP
                     r.Set("timedout", done ? 0 : 1);
                     r.Set("exit", done ? p.ExitCode : -1);
                 }
-                finally { lock (running) running.Remove(p); }
+                finally { lock (turn.Running) turn.Running.Remove(p); }
             }
             lock (output) r.Set("data", output.ToArray());
         }

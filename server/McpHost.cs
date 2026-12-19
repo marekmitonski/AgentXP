@@ -49,13 +49,14 @@ namespace AgentXP
 
         public readonly string PipeName = "AgentXP-" + Guid.NewGuid().ToString("N");
         readonly ClientSession pc;
+        readonly AgentRunner agent;
         readonly JavaScriptSerializer js = new JavaScriptSerializer { MaxJsonLength = int.MaxValue, RecursionLimit = 500 };
         NamedPipeServerStream pipe;
         volatile bool disposed;
 
-        public McpHost(ClientSession s)
+        public McpHost(ClientSession s, AgentRunner a)
         {
-            pc = s;
+            pc = s; agent = a;
             pipe = NewPipe();
             new Thread(Loop) { IsBackground = true }.Start();
         }
@@ -191,7 +192,7 @@ namespace AgentXP
                 : S(a, "to") != "" ? path + " -> " + S(a, "to") : path;
             string label;
             if (!Labels.TryGetValue(name, out label)) label = name;
-            pc.Text("info", "  " + label + (shown == "" ? "" : ": " + shown) + "\n");
+            agent.Say("info", "  " + label + (shown == "" ? "" : ": " + shown) + "\n");
             pc.Server.Write(pc.Name + " " + label + ": " + shown);
             try { return new Obj { { "content", new object[] { Do(name, a, path) } } }; }
             catch (Exception e)
@@ -210,17 +211,17 @@ namespace AgentXP
                 case "pc_info":
                     return Text("Name: " + pc.Name + "\nSystem: " + pc.Os + "\nANSI code page: " + pc.Ansi + ", OEM: " + pc.Oem
                         + "\nShared folders (rw = read/write, ro = read only):\n" + (pc.Shares == "" ? "(none - ask the user to add a folder in the AgentXP window)" : pc.Shares));
-                case "list_dir": return Text(Cut(pc.Call(Op("list", path)).Str("text")));
-                case "find_files": return Text(Cut(pc.Call(Op("find", path).Set("name", S(a, "name")).Set("text", S(a, "text"))).Str("text")));
-                case "make_dir": pc.Call(Op("mkdir", path)); return Text("Created.");
-                case "delete_path": pc.Call(Op("delete", path)); return Text("Moved to the Recycle Bin.");
-                case "move_path": pc.Call(Op("move", path).Set("to", S(a, "to"))); return Text("Moved.");
-                case "copy_path": pc.Call(Op("copy", path).Set("to", S(a, "to"))); return Text("Copied.");
+                case "list_dir": return Text(Cut(agent.Call(Op("list", path)).Str("text")));
+                case "find_files": return Text(Cut(agent.Call(Op("find", path).Set("name", S(a, "name")).Set("text", S(a, "text"))).Str("text")));
+                case "make_dir": agent.Call(Op("mkdir", path)); return Text("Created.");
+                case "delete_path": agent.Call(Op("delete", path)); return Text("Moved to the Recycle Bin.");
+                case "move_path": agent.Call(Op("move", path).Set("to", S(a, "to"))); return Text("Moved.");
+                case "copy_path": agent.Call(Op("copy", path).Set("to", S(a, "to"))); return Text("Copied.");
                 case "read_file": return ReadFile(path, I(a, "offset", 1), I(a, "limit", int.MaxValue));
                 case "write_file": return WriteFile(path, S(a, "content"), S(a, "encoding"));
                 case "edit_file": return EditFile(path, S(a, "old_text"), S(a, "new_text"), S(a, "replace_all") == "True");
                 case "run_command":
-                    var r = pc.Call(Op("run", "").Set("command", S(a, "command")).Set("cwd", S(a, "cwd")).Set("timeout", I(a, "timeout", 0)));
+                    var r = agent.Call(Op("run", "").Set("command", S(a, "command")).Set("cwd", S(a, "cwd")).Set("timeout", I(a, "timeout", 0)));
                     return Text((r.Num("timedout") == 1 ? "TIMED OUT, process killed" : "Exit code: " + r.Num("exit")) + "\n"
                         + Cut(Encoding.GetEncoding(pc.Oem).GetString(r.Bytes("data")).Replace("\r\n", "\n")));
                 case "copy_to_workspace": return Download(path, S(a, "local"));
@@ -235,7 +236,7 @@ namespace AgentXP
             long size;
             do
             {
-                var r = pc.Call(Op("read", path).Set("offset", ms.Length));
+                var r = agent.Call(Op("read", path).Set("offset", ms.Length));
                 size = r.Num("size");
                 if (size > max) throw new IOException("File is too large for this tool (" + size + " bytes). Use copy_to_workspace.");
                 var d = r.Bytes("data");
@@ -257,7 +258,7 @@ namespace AgentXP
                 last = data.Position >= data.Length;
                 var part = new byte[n];
                 Buffer.BlockCopy(buf, 0, part, 0, n);
-                pc.Call(Op("put", path).Set("upload", id).Set("first", first ? 1 : 0).Set("last", last ? 1 : 0)
+                agent.Call(Op("put", path).Set("upload", id).Set("first", first ? 1 : 0).Set("last", last ? 1 : 0)
                     .Set("note", first ? note : "").Set("data", part));
                 first = false;
             } while (!last);
@@ -365,7 +366,7 @@ namespace AgentXP
 
         string Local(string rel)
         {
-            string root = pc.Workspace.TrimEnd('\\') + "\\";
+            string root = Path.GetFullPath(pc.Workspace).TrimEnd('\\') + "\\";
             string full = Path.GetFullPath(Path.Combine(root, rel));
             if (!full.StartsWith(root, StringComparison.OrdinalIgnoreCase)) throw new IOException("The local path must stay inside the workspace.");
             return full;
@@ -376,7 +377,7 @@ namespace AgentXP
             if (local == "") local = Path.GetFileName(path.TrimEnd('\\', '/'));
             if (local == "") local = "dysk";
             string dest = Local(local);
-            var tree = pc.Call(Op("tree", path));
+            var tree = agent.Call(Op("tree", path));
             if (tree.Num("file") == 1) { DownloadFile(path, dest); return Text("Copied to " + dest); }
             var files = tree.Str("text").Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries);
             Directory.CreateDirectory(dest);
@@ -392,7 +393,7 @@ namespace AgentXP
                 long size;
                 do
                 {
-                    var r = pc.Call(Op("read", path).Set("offset", f.Length));
+                    var r = agent.Call(Op("read", path).Set("offset", f.Length));
                     size = r.Num("size");
                     var d = r.Bytes("data");
                     if (d.Length == 0) break;
@@ -412,7 +413,7 @@ namespace AgentXP
             }
             if (!Directory.Exists(src)) throw new IOException("No such file or folder in the workspace: " + src);
             var files = Directory.GetFiles(src, "*", SearchOption.AllDirectories);
-            if (files.Length == 0) pc.Call(Op("mkdir", path));
+            if (files.Length == 0) agent.Call(Op("mkdir", path));
             foreach (var f in files)
                 using (var s = File.OpenRead(f)) Store(path.TrimEnd('\\', '/') + f.Substring(src.TrimEnd('\\').Length), s, from);
             return Text("Copied " + files.Length + " files to " + path);

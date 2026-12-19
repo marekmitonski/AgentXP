@@ -1,0 +1,49 @@
+# Każdy commit na main tworzy nowe wydanie z plikami exe. Programy same je potem znajdują.
+# Numer: dwie pierwsze liczby z shared/App.cs, trzecia to kolejny numer uruchomienia.
+name: Wydanie
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: wydanie
+
+jobs:
+  wydanie:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Numer wersji
+        run: |
+          base=$(sed -n 's/.*const string Version = "\([0-9]*\.[0-9]*\)\..*/\1/p' shared/App.cs)
+          test -n "$base"
+          v="$base.${{ github.run_number }}"
+          sed -i "s/const string Version = \"[^\"]*\"/const string Version = \"$v\"/" shared/App.cs
+          grep -q "\"$v\"" shared/App.cs
+          echo "V=$v" >> "$GITHUB_ENV"
+
+      - name: Budowanie
+        shell: cmd
+        run: build.cmd
+
+      - name: Sprawdzenie numeru w plikach exe
+        shell: pwsh
+        run: |
+          foreach ($f in 'dist\AgentXP-Serwer.exe', 'dist\AgentXP-Klient.exe') {
+            $v = (Get-Item $f).VersionInfo.FileVersion
+            if ($v -ne $env:V) { throw "$f ma wersję '$v' zamiast $env:V" }
+          }
+
+      - name: Wydanie
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v$V" dist/AgentXP-Serwer.exe dist/AgentXP-Klient.exe --target "$GITHUB_SHA" --title "AgentXP $V" --generate-notes

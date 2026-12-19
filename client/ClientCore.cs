@@ -1,6 +1,7 @@
 // Połączenie klienta z serwerem: wyszukiwanie w sieci, ponawianie, odbiór komunikatów.
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
@@ -12,6 +13,30 @@ namespace AgentXP
 {
     public delegate void StatusHandler(string text, bool connected);
     public delegate void MsgHandler(Msg m);
+
+    /// Serwer, z którym ten komputer był łączony. Id jest puste, dopóki nie uda się pierwsze połączenie.
+    public class SavedServer
+    {
+        public string Id = "", Address = "", Code = "", Name = "";
+
+        public static SavedServer Parse(string s)
+        {
+            string[] p = s.Split(new char[] { '|' }, 4);
+            SavedServer r = new SavedServer();
+            if (p.Length != 4) return null;
+            r.Id = p[0]; r.Address = p[1]; r.Code = p[2]; r.Name = p[3];
+            return r;
+        }
+
+        public override string ToString() { return Id + "|" + Address + "|" + Code + "|" + Name; }
+    }
+
+    /// Serwer, który odezwał się w sieci.
+    public class FoundServer
+    {
+        public string Id = "", Name = "";
+        public IPEndPoint Ep;
+    }
 
     public class ClientCore
     {
@@ -25,11 +50,12 @@ namespace AgentXP
 
         public bool Connected { get { return ch != null; } }
 
-        public void Start(string code, string address)
+        public void Start(SavedServer s)
         {
             Stop();
             int me = run;
-            Thread t = new Thread(delegate() { Loop(me, code, address); });
+            string id = s.Id, code = s.Code, address = s.Address, name = s.Name == "" ? s.Address : s.Name;
+            Thread t = new Thread(delegate() { Loop(me, id, code, address, name); });
             t.IsBackground = true;
             t.Start();
         }
@@ -58,7 +84,7 @@ namespace AgentXP
         {
             StringBuilder sb = new StringBuilder();
             foreach (Share s in Ops.Shares) sb.Append(s.Write ? "rw|" : "ro|").Append(s.Path).Append('\n');
-            return new Msg(type).Set("name", Environment.MachineName).Set("user", Environment.UserName)
+            return new Msg(type).Set("proto", Proto.Version).Set("app", App.Version).Set("name", Environment.MachineName).Set("user", Environment.UserName)
                 .Set("os", OsName()).Set("ansi", FileOps.Ansi).Set("oem", FileOps.Oem).Set("shares", sb.ToString());
         }
 
@@ -77,7 +103,7 @@ namespace AgentXP
 
         void Status(int me, string t, bool c) { if (me == run && OnStatus != null) OnStatus(t, c); }
 
-        void Loop(int me, string code, string address)
+        void Loop(int me, string id, string code, string address, string name)
         {
             byte[] psk = Proto.KeyFromCode(code);
             while (me == run)
@@ -86,19 +112,15 @@ namespace AgentXP
                 List<IPEndPoint> targets = new List<IPEndPoint>();
                 try
                 {
-                    if (address != "")
-                    {
-                        Status(me, "Łączenie z " + address + "...", false);
+                    Status(me, "Łączenie" + (name == "" ? "" : " z " + name) + "...", false);
+                    // Najpierw pytamy sieć, bo adres znanego serwera mógł się zmienić.
+                    if (id != "" || address == "")
+                        foreach (FoundServer f in Discover(id, 2000))
+                            if (id == "" || f.Id == id) targets.Add(f.Ep);
+                    if (targets.Count == 0 && address != "")
                         foreach (IPAddress a in Dns.GetHostAddresses(address))
                             if (a.AddressFamily == AddressFamily.InterNetwork) targets.Add(new IPEndPoint(a, Proto.Port));
-                    }
-                    else
-                    {
-                        Status(me, "Szukam komputera z Windows 11 w sieci...", false);
-                        targets = Discover();
-                        if (targets.Count == 0)
-                            problem = "Nie znaleziono serwera. Sprawdź, czy działa, albo wpisz jego adres IP.";
-                    }
+                    if (targets.Count == 0) problem = "Nie znaleziono serwera w sieci.";
                 }
                 catch (Exception e) { problem = e.Message; }
 
@@ -108,10 +130,13 @@ namespace AgentXP
                     problem = Session(me, ep, psk);
                 }
                 if (me != run) return;
-                Status(me, (problem ?? "Rozłączono.") + " Ponawiam...", false);
-                wake.WaitOne(5000, false);
+                Status(me, (problem ?? "Rozłączono.") + (problem == BadCode ? " Kliknij Serwery... i wpisz go jeszcze raz." : " Ponawiam..."), false);
+                wake.WaitOne(problem == BadCode || problem == NeedsUpdate ? 30000 : 5000, false);
             }
         }
+
+        const string NeedsUpdate = "Ten program jest starszy niż serwer i trzeba go zaktualizować.";
+        const string BadCode = "Zły kod parowania.";
 
         /// Zwraca opis powodu zakończenia.
         string Session(int me, IPEndPoint ep, byte[] psk)
@@ -130,6 +155,18 @@ namespace AgentXP
                 Msg hello = c.Receive();
                 greeted = false;
                 if (hello.Type != "hello") return "Nieoczekiwana odpowiedź serwera.";
+                if (hello.Num("proto") != Proto.Version)
+                {
+                    if (!App.Newer(hello.Str("app"), App.Version)) return "Serwer ma starszą wersję programu. Zaktualizuj go.";
+                    try
+                    {
+                        Msg u = c.Receive();
+                        if (u.Type == "update" && me == run && OnMessage != null) OnMessage(u);
+                    }
+                    catch (IOException) { } // serwer nie ma programu dla klienta
+                    return NeedsUpdate;
+                }
+                hello.Set("address", ep.Address.ToString());
                 c.SetReadTimeout(Proto.ReadTimeoutMs);
                 if (me != run) return null;
                 ch = c;
@@ -138,15 +175,20 @@ namespace AgentXP
                 while (me == run)
                 {
                     Msg m = c.Receive();
+                    if (me != run) return null;
                     if (m.Type == "ping") c.Send(new Msg("pong"));
                     else if (m.Type == "req") Work(c, m);
-                    else if (m.Type == "cancel") Ops.CancelAll();
-                    else if (OnMessage != null) OnMessage(m);
+                                        else
+                    {
+                        // Od razu tutaj, żeby zgoda na zapisy nie przeszła na następną odpowiedź.
+                        if (m.Type == "done" || m.Type == "cancel") Ops.EndTurn(m.Str("thread"));
+                        if (OnMessage != null) OnMessage(m);
+                    }
                 }
                 return null;
             }
-            catch (CryptographicException) { return "Zły kod parowania."; }
-            catch (Exception e) { return greeted ? "Serwer odrzucił połączenie: zły kod parowania." : e.Message; }
+            catch (CryptographicException) { return BadCode; }
+            catch (Exception e) { return greeted ? BadCode : e.Message; }
             finally
             {
                 if (ch == c) ch = null;
@@ -166,16 +208,17 @@ namespace AgentXP
             t.Start();
         }
 
-        static List<IPEndPoint> Discover()
+        /// Pyta całą sieć lokalną, jakie serwery działają. Z podanym id kończy, gdy tylko ten serwer się odezwie.
+        public static List<FoundServer> Discover(string id, int ms)
         {
-            List<IPEndPoint> found = new List<IPEndPoint>();
+            List<FoundServer> found = new List<FoundServer>();
             using (UdpClient u = new UdpClient(new IPEndPoint(IPAddress.Any, 0)))
             {
                 u.EnableBroadcast = true;
                 byte[] q = Encoding.ASCII.GetBytes(Proto.Discover);
                 foreach (IPAddress a in Broadcasts())
                     try { u.Send(q, q.Length, new IPEndPoint(a, Proto.Port)); } catch (SocketException) { }
-                DateTime end = DateTime.Now.AddSeconds(2);
+                DateTime end = DateTime.Now.AddMilliseconds(ms);
                 while (true)
                 {
                     int left = (int)(end - DateTime.Now).TotalMilliseconds;
@@ -185,11 +228,12 @@ namespace AgentXP
                     try
                     {
                         string s = Encoding.UTF8.GetString(u.Receive(ref from));
-                        int port;
-                        if (!s.StartsWith(Proto.Announce) || !int.TryParse(s.Substring(Proto.Announce.Length), out port)) continue;
-                        IPEndPoint ep = new IPEndPoint(from.Address, port);
-                        if (!found.Contains(ep)) found.Add(ep);
-                        end = DateTime.Now.AddMilliseconds(400); // krótka chwila na ewentualne inne serwery
+                        FoundServer f = ParseAnnounce(s, from.Address);
+                        if (f == null) continue;
+                        bool known = false; // serwer z kilkoma kartami sieciowymi odpowiada kilka razy
+                        foreach (FoundServer x in found) if (x.Id == f.Id) known = true;
+                        if (!known) found.Add(f);
+                        if (id != "" && f.Id == id) break;
                     }
                     catch (SocketException e)
                     {
@@ -198,6 +242,19 @@ namespace AgentXP
                 }
             }
             return found;
+        }
+
+        public static FoundServer ParseAnnounce(string s, IPAddress from)
+        {
+            if (!s.StartsWith(Proto.Announce, StringComparison.Ordinal)) return null;
+            string[] p = s.Substring(Proto.Announce.Length).Split('|');
+            int port;
+            if (p.Length != 3 || p[1] == "" || !int.TryParse(p[0], out port) || port < 1 || port > 65535) return null;
+            FoundServer f = new FoundServer();
+            f.Id = p[1];
+            f.Name = p[2].Length > 64 ? p[2].Substring(0, 64) : p[2];
+            f.Ep = new IPEndPoint(from, port);
+            return f;
         }
 
         /// Adresy rozgłoszeniowe wszystkich kart sieciowych.
