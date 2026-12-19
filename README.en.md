@@ -20,8 +20,17 @@ The windows are available in English, German, Spanish, French, Portuguese and Po
 2. On the old computer run `AgentXP-Klient.exe`, choose the server from the list and enter the pairing code shown in the server window.
 3. Click **Add...** and choose the folders the agent may see.
 
-Windows 98 and ME need the original .NET Framework 2.0 (without service packs), Windows Installer 2.0 and Internet Explorer 5.01 or newer.
-Windows 2000 needs Service Pack 4 and Windows Installer 3.0. Windows 95 and NT 4.0 are not supported.
+It is the same file for every system. What you may have to install first:
+
+| System | Install |
+|---|---|
+| Windows 7 | nothing |
+| Windows XP | .NET Framework 2.0 or 3.5, if missing |
+| Windows 2000 | Service Pack 4, Windows Installer 3.0, .NET Framework 2.0 |
+| Windows 98 / ME | Internet Explorer 5.01 or newer, Windows Installer 2.0, the original .NET Framework 2.0 (without service packs) |
+
+Windows 95 and NT 4.0 are not supported. The old computer must be in the same network as the Windows 11 one.
+On Windows 98 and ME commands run through COMMAND.COM, so only simple commands and programs of that time work.
 
 ## Safety
 

@@ -62,13 +62,17 @@ Nie ma instalatora, każdy program to jeden plik.
 **Stary komputer**
 
 1. Skopiuj i uruchom `AgentXP-Klient.exe`.
-   - Windows 7: nic więcej nie trzeba instalować.
-   - Windows XP: potrzebny jest .NET Framework 2.0 lub 3.5. Jeśli go nie ma, pojawi się błąd przy starcie.
-     Zainstaluj wtedy .NET Framework 3.5 SP1 (wymaga XP SP2 lub nowszego).
-   - Windows 2000: .NET Framework 2.0 (wymaga Service Pack 4 i Windows Installer 3.0).
-   - Windows 98 / ME: .NET Framework 2.0 w pierwszym wydaniu, bez dodatków Service Pack. Wymaga Windows Installer 2.0
-     i Internet Explorera 5.01 lub nowszego.
-   - Windows 95 i NT 4.0 nie są obsługiwane, bo nie ma dla nich .NET Framework 2.0.
+   To ten sam plik dla wszystkich systemów, program sam rozpoznaje, na czym działa. Wcześniej może być potrzebne:
+
+   | System | Co doinstalować |
+   |---|---|
+   | Windows 7 | nic |
+   | Windows XP | .NET Framework 2.0 lub 3.5, jeśli go nie ma (objaw: błąd przy starcie). Wersja 3.5 SP1 wymaga XP SP2 lub nowszego |
+   | Windows 2000 | Service Pack 4, Windows Installer 3.0, .NET Framework 2.0 |
+   | Windows 98 / ME | Internet Explorer 5.01 lub nowszy, Windows Installer 2.0, .NET Framework 2.0 w pierwszym wydaniu (bez dodatków Service Pack) |
+
+   Windows 95 i NT 4.0 nie są obsługiwane, bo nie ma dla nich .NET Framework 2.0.
+   Stary komputer musi być w tej samej sieci co Windows 11. W Windows 98 często trzeba najpierw zainstalować sterownik karty sieciowej.
 2. Otworzy się lista serwerów widocznych w sieci (później: przycisk **Serwery...**). Wybierz swój, wpisz kod parowania
    z okna serwera i kliknij **Połącz**. Jeśli go nie widać, wpisz adres IP z okna serwera.
 3. Kliknij **Dodaj...** i wskaż foldery dla agenta.
@@ -130,9 +134,13 @@ Pisz na dole okna i naciśnij Enter (Shift+Enter to nowa linia). Na pole tekstow
 - Opcja „Agent może uruchamiać programy na tym komputerze” na serwerze jest domyślnie wyłączona.
   Przydaje się do dokumentów Office i kompilacji, ale takie programy nie są ograniczone do folderu roboczego.
 
-## Ograniczenia Windows 98 i ME
+## Windows 98 i ME
+
+Rozmowy, obrazy, cofanie zmian, pytania, instrukcje i języki są takie same jak w nowszych systemach. Różnice:
 
 - Polecenia wykonuje COMMAND.COM, więc działają tylko proste polecenia i programy z tamtych lat.
+- Przy aktualizacji plik programu podmienia się dopiero po jego zamknięciu, więc okno na chwilę znika i otwiera się ponownie.
+- Przy robieniu wycinka ekranu okno programu na chwilę się chowa.
 - Nazwy plików ze znakami spoza języka systemu mogą być niedostępne.
 
 ## Gdy coś nie działa
