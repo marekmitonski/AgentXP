@@ -8,6 +8,7 @@ using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using Microsoft.Win32;
 
 namespace AgentXP
 {
@@ -30,8 +31,28 @@ namespace AgentXP
                 return;
             }
             core.Updater.Start();
-            Application.Run(form);
+            form.FormClosed += delegate { Application.ExitThread(); };
+            if (args.Contains(Autostart.Background)) form.HideToTray(); else form.Show();
+            Application.Run();
             core.Stop();
+        }
+    }
+
+    /// Uruchamianie razem z Windows, dla bieżącego użytkownika (Claude jest zalogowany na jego konto).
+    static class Autostart
+    {
+        public const string Background = "--w-tle";
+        const string Key = @"Software\Microsoft\Windows\CurrentVersion\Run", Name = "AgentXP-Serwer";
+        static string Command { get { return "\"" + Application.ExecutablePath + "\" " + Background; } }
+
+        public static bool On
+        {
+            get { using (var k = Registry.CurrentUser.OpenSubKey(Key)) return k != null && Command.Equals(k.GetValue(Name) as string, StringComparison.OrdinalIgnoreCase); }
+            set
+            {
+                using (var k = Registry.CurrentUser.CreateSubKey(Key))
+                    if (value) k.SetValue(Name, Command); else k.DeleteValue(Name, false);
+            }
         }
     }
 
@@ -49,6 +70,7 @@ namespace AgentXP
         Book book;
         Action<Msg> viewer;
 
+        volatile bool claudeReady; // zalogowany i podał listę modeli
         readonly Button update = new Button();
         readonly Label updateInfo = new Label();
         const string Title = "AgentXP-Serwer " + App.Version;
@@ -85,7 +107,7 @@ namespace AgentXP
                 code.Text = core.Settings.Code;
             });
             ips.SetBounds(360, 14, 550, 58);
-            ips.Text = L.T("Na starym komputerze ten serwer jest widoczny jako:") + "\n" + Environment.MachineName + "  (" + Addresses() + ")";
+            ShowAddresses();
             setupPage.Controls.Add(ips);
 
             claude.SetBounds(14, 84, 330, 20);
@@ -102,6 +124,14 @@ namespace AgentXP
             exec.CheckedChanged += delegate { core.Settings.AllowExec = exec.Checked; core.Settings.Save(); };
             new ToolTip().SetToolTip(exec, L.T("Potrzebne do pracy z dokumentami Office, kompilacji itp.\nTakie programy nie są ograniczone do folderu roboczego."));
             setupPage.Controls.Add(exec);
+            var auto = new CheckBox { Text = L.T("Uruchamiaj razem z Windows (w tle)"), Checked = Autostart.On };
+            auto.SetBounds(446, 138, 340, 22);
+            auto.CheckedChanged += delegate
+            {
+                try { Autostart.On = auto.Checked; }
+                catch (Exception e) { core.Write(L.F("nie udało się: {0}", e.Message)); }
+            };
+            setupPage.Controls.Add(auto);
             language.DropDownStyle = ComboBoxStyle.DropDownList;
             language.Items.AddRange(L.Names);
             language.SelectedIndex = L.Current;
@@ -135,7 +165,11 @@ namespace AgentXP
             tray.Icon = SystemIcons.Application;
             tray.Text = "AgentXP-Serwer";
             tray.Click += delegate { Show(); WindowState = FormWindowState.Normal; Activate(); tray.Visible = false; };
-            Resize += delegate { if (WindowState == FormWindowState.Minimized) { tray.Visible = true; Hide(); } };
+            Resize += delegate { if (WindowState == FormWindowState.Minimized) HideToTray(); };
+            // Po starcie razem z Windows sieć bywa gotowa dopiero po chwili.
+            var settle = new System.Windows.Forms.Timer { Interval = 5000 };
+            settle.Tick += delegate { settle.Stop(); ShowAddresses(); if (!claudeReady) CheckClaude(); };
+            NetworkChange.NetworkAddressChanged += delegate { Ui(() => { settle.Stop(); settle.Start(); }); };
             FormClosed += delegate { tray.Dispose(); };
 
             core.Log += s => Ui(() =>
@@ -267,6 +301,13 @@ namespace AgentXP
             setupPage.Controls.Add(b);
         }
 
+        public void HideToTray() { tray.Visible = true; Hide(); }
+
+        void ShowAddresses()
+        {
+            ips.Text = L.T("Na starym komputerze ten serwer jest widoczny jako:") + "\n" + Environment.MachineName + "  (" + Addresses() + ")";
+        }
+
         static string Addresses()
         {
             var l = NetworkInterface.GetAllNetworkInterfaces()
@@ -304,6 +345,7 @@ namespace AgentXP
                 {
                     var l = Claude.Models(found);
                     core.SetModels(l);
+                    claudeReady = l.Count > 0;
                     core.Write(l.Count == 0 ? L.T("Claude nie podał listy modeli.") : L.F("Dostępne modele: {0}", l.Count - 1));
                 }
                 catch (Exception e) { core.Write(L.F("Nie udało się pobrać listy modeli: {0}", e.Message)); }

@@ -17,6 +17,7 @@ The windows are available in English, German, Spanish, French, Portuguese and Po
 ## Getting started
 
 1. On Windows 11 run `AgentXP-Serwer.exe`. Click **Install / sign in Claude**, then **Allow in firewall** (once).
+   Tick **Start with Windows** if the server should start by itself after you sign in.
 2. On the old computer run `AgentXP-Klient.exe`, choose the server from the list and enter the pairing code shown in the server window.
 3. Click **Add...** and choose the folders the agent may see.
 

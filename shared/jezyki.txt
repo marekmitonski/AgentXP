@@ -1270,3 +1270,9 @@ zapis i odczyt
 	Aún no se ha conectado ningún equipo
 	Aucun ordinateur ne s'est encore connecté
 	Ainda nenhum computador foi ligado
+Uruchamiaj razem z Windows (w tle)
+	Start with Windows (in the background)
+	Mit Windows starten (im Hintergrund)
+	Iniciar con Windows (en segundo plano)
+	Démarrer avec Windows (en arrière-plan)
+	Iniciar com o Windows (em segundo plano)

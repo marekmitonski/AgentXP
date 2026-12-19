@@ -58,6 +58,8 @@ Nie ma instalatora, każdy program to jeden plik.
 1. Skopiuj i uruchom `AgentXP-Serwer.exe`.
 2. Kliknij **Zainstaluj / zaloguj Claude**, jeśli napis „Claude” nie jest zielony. Więcej w części „Co musi być na serwerze”.
 3. Kliknij **Odblokuj w zaporze** (jednorazowo).
+4. Zaznacz **Uruchamiaj razem z Windows (w tle)**, jeśli serwer ma startować sam po zalogowaniu. Znajdziesz go wtedy jako ikonę przy zegarze.
+   Jeśli później przeniesiesz plik programu, zaznacz to ponownie.
 
 **Stary komputer**
 
