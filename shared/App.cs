@@ -26,6 +26,13 @@ namespace AgentXP
             return v == null ? "" : v.Trim();
         }
 
+        /// Ikona programu w podanym rozmiarze (wbudowana przez build.cmd).
+        public static System.Drawing.Icon Icon(int size)
+        {
+            using (Stream s = System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("ikona.ico"))
+                return s == null ? System.Drawing.SystemIcons.Application : new System.Drawing.Icon(s, size, size);
+        }
+
         /// Uruchamia program od nowa (np. po zmianie języka). Po powrocie trzeba się zamknąć.
         public static void Restart()
         {

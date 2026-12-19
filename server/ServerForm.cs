@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Win32;
@@ -14,6 +15,11 @@ namespace AgentXP
 {
     static class ServerProgram
     {
+        static readonly string ShowEvent = @"Local\AgentXP-Serwer-" + Proto.Port;
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        static extern bool AllowSetForegroundWindow(int pid);
+
         [STAThread]
         static void Main(string[] args)
         {
@@ -27,9 +33,23 @@ namespace AgentXP
             try { core.Start(); }
             catch (SocketException e)
             {
-                MessageBox.Show(L.F("Nie można uruchomić serwera (port {0}). Czy AgentXP-Serwer już działa?", Proto.Port) + "\n\n" + e.Message, "AgentXP");
+                string where = L.T("Ikona działającego serwera (ciemny monitor z buzią) jest przy zegarze, w prawym dolnym rogu ekranu. Jeśli jej nie widać, kliknij tam strzałkę ^.");
+                EventWaitHandle running;
+                if (EventWaitHandle.TryOpenExisting(ShowEvent, out running))
+                {
+                    MessageBox.Show(L.T("AgentXP-Serwer już działa.") + "\n\n" + where + "\n\n" + L.T("Po kliknięciu OK otworzę jego okno."), "AgentXP", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    AllowSetForegroundWindow(-1);
+                    running.Set();
+                }
+                else MessageBox.Show(L.F("Nie można uruchomić serwera (port {0}). Czy AgentXP-Serwer już działa?", Proto.Port) + "\n\n" + where + "\n\n" + e.Message, "AgentXP");
                 return;
             }
+            // Drugie uruchomienie programu tylko pokazuje okno tego pierwszego.
+            var show = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEvent);
+            ThreadPool.RegisterWaitForSingleObject(show, (x, y) =>
+            {
+                try { form.BeginInvoke(new Action(form.FromTray)); } catch (InvalidOperationException) { }
+            }, null, -1, false);
             core.Updater.Start();
             form.FormClosed += delegate { Application.ExitThread(); };
             if (args.Contains(Autostart.Background)) form.HideToTray(); else form.Show();
@@ -79,6 +99,7 @@ namespace AgentXP
         {
             core = c;
             Text = Title;
+            Icon = App.Icon(32);
             Font = new Font("Segoe UI", 9f);
             ClientSize = new Size(940, 640);
             MinimumSize = new Size(760, 500);
@@ -162,9 +183,9 @@ namespace AgentXP
             log.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             setupPage.Controls.Add(log);
 
-            tray.Icon = SystemIcons.Application;
+            tray.Icon = App.Icon(SystemInformation.SmallIconSize.Width);
             tray.Text = "AgentXP-Serwer";
-            tray.Click += delegate { Show(); WindowState = FormWindowState.Normal; Activate(); tray.Visible = false; };
+            tray.Click += delegate { FromTray(); };
             Resize += delegate { if (WindowState == FormWindowState.Minimized) HideToTray(); };
             // Po starcie razem z Windows sieć bywa gotowa dopiero po chwili.
             var settle = new System.Windows.Forms.Timer { Interval = 5000 };
@@ -315,6 +336,14 @@ namespace AgentXP
             b.SetBounds(x, y, w, 28);
             b.Click += delegate { try { a(); } catch (Exception e) { MessageBox.Show(this, e.Message, Text); } };
             setupPage.Controls.Add(b);
+        }
+
+        public void FromTray()
+        {
+            Show();
+            if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
+            Activate();
+            tray.Visible = false;
         }
 
         public void HideToTray() { tray.Visible = true; Hide(); }

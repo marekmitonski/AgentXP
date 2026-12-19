@@ -47,6 +47,7 @@ namespace AgentXP
         {
             languageCode = lang;
             Text = "AgentXP " + App.Version;
+            Icon = App.Icon(32);
             Font = new Font("Tahoma", 8.25f);
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(880, 600);
@@ -393,6 +394,7 @@ namespace AgentXP
             using (Form d = new Form())
             {
                 d.Text = L.T("Agent prosi o zgodę") + (th == null ? "" : ": " + th.Title);
+                d.Icon = Icon;
                 d.Font = Font;
                 d.ClientSize = new Size(520, 282);
                 d.MinimumSize = new Size(536, 300);

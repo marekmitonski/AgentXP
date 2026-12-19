@@ -446,6 +446,7 @@ namespace AgentXP
             using (Form d = new Form())
             {
                 d.Text = L.T("Stałe instrukcje dla agenta");
+                d.Icon = App.Icon(32);
                 d.Font = Font;
                 d.ClientSize = new Size(480, 300);
                 d.MinimumSize = new Size(360, 240);
@@ -631,6 +632,7 @@ namespace AgentXP
             using (Form d = new Form())
             {
                 d.Text = L.T("Nazwa rozmowy");
+                d.Icon = App.Icon(32);
                 d.Font = Font;
                 d.ClientSize = new Size(360, 76);
                 d.FormBorderStyle = FormBorderStyle.FixedDialog;

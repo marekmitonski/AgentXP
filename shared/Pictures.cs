@@ -123,6 +123,7 @@ namespace AgentXP
             {
                 Rectangle area = Screen.FromControl(owner).WorkingArea;
                 f.Text = L.T("Obraz (Esc zamyka)");
+                f.Icon = App.Icon(32);
                 f.ClientSize = new Size(Math.Max(200, Math.Min(i.Width, area.Width - 60)), Math.Max(120, Math.Min(i.Height, area.Height - 80)));
                 f.StartPosition = FormStartPosition.CenterParent;
                 f.ShowInTaskbar = f.MinimizeBox = false;

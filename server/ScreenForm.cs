@@ -21,6 +21,7 @@ namespace AgentXP
         {
             Book = b;
             Text = L.F("Ekran komputera {0}", b.Name);
+            Icon = App.Icon(32);
             Font = new Font("Segoe UI", 9f);
             ClientSize = new Size(1000, 750);
             MinimumSize = new Size(320, 240);

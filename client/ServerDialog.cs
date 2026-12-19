@@ -21,6 +21,7 @@ namespace AgentXP
         {
             saved = servers;
             Text = L.T("Serwery w sieci");
+            Icon = App.Icon(32);
             Font = font;
             ClientSize = new Size(500, 330);
             FormBorderStyle = FormBorderStyle.FixedDialog;

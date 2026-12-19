@@ -1354,3 +1354,21 @@ Oglądam ekran
 	Mirando la pantalla
 	Examen de l'écran
 	A ver o ecrã
+Ikona działającego serwera (ciemny monitor z buzią) jest przy zegarze, w prawym dolnym rogu ekranu. Jeśli jej nie widać, kliknij tam strzałkę ^.
+	The icon of the running server (a dark monitor with a face) is next to the clock, in the bottom right corner of the screen. If you cannot see it, click the ^ arrow there.
+	Das Symbol des laufenden Servers (dunkler Monitor mit Gesicht) ist neben der Uhr, unten rechts auf dem Bildschirm. Wenn Sie es nicht sehen, klicken Sie dort auf den Pfeil ^.
+	El icono del servidor en marcha (un monitor oscuro con cara) está junto al reloj, en la esquina inferior derecha de la pantalla. Si no lo ves, haz clic allí en la flecha ^.
+	L'icône du serveur en cours (un écran sombre avec un visage) est près de l'horloge, en bas à droite de l'écran. Si vous ne la voyez pas, cliquez sur la flèche ^ à cet endroit.
+	O ícone do servidor em execução (um monitor escuro com cara) está junto ao relógio, no canto inferior direito do ecrã. Se não o vir, clique aí na seta ^.
+AgentXP-Serwer już działa.
+	AgentXP-Serwer is already running.
+	AgentXP-Serwer läuft bereits.
+	AgentXP-Serwer ya está en marcha.
+	AgentXP-Serwer est déjà lancé.
+	O AgentXP-Serwer já está aberto.
+Po kliknięciu OK otworzę jego okno.
+	Click OK to open its window.
+	Mit OK wird sein Fenster geöffnet.
+	Al hacer clic en Aceptar se abrirá su ventana.
+	Cliquez sur OK pour ouvrir sa fenêtre.
+	Ao clicar em OK, a janela dele será aberta.

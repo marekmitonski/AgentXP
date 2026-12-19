@@ -1,4 +1,4 @@
-# AgentXP
+# <img src="ikony/klient.png" width="48" alt=""> AgentXP
 
 [Polski (full documentation)](README.md)
 
