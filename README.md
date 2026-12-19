@@ -1,6 +1,8 @@
 # AgentXP
 
-**Agent AI dla Windows XP i Windows 7.** Piszesz na starym komputerze, co ma zrobić, a agent czyta, porządkuje i poprawia tam pliki
+[English](README.en.md)
+
+**Agent AI dla starych komputerów: Windows 98, ME, 2000, XP i 7.** Piszesz na starym komputerze, co ma zrobić, a agent czyta, porządkuje i poprawia tam pliki
 oraz uruchamia polecenia. Sam agent (Claude Code) działa na komputerze z Windows 11 w tej samej sieci,
 bo na starym systemie już by się nie uruchomił.
 
@@ -9,15 +11,15 @@ bo na starym systemie już by się nie uruchomił.
 | Gdzie | Plik | Wymagania |
 |---|---|---|
 | Windows 11 | **[⬇ AgentXP-Serwer.exe](https://github.com/marekmitonski/AgentXP/releases/latest/download/AgentXP-Serwer.exe)** | konto Claude z dostępem do Claude Code, np. Pro lub Max |
-| Windows XP / 7 | **[⬇ AgentXP-Klient.exe](https://github.com/marekmitonski/AgentXP/releases/latest/download/AgentXP-Klient.exe)** | .NET Framework 2.0 lub 3.5 (Windows 7 ma go w systemie) |
+| Windows 98 / ME / 2000 / XP / 7 | **[⬇ AgentXP-Klient.exe](https://github.com/marekmitonski/AgentXP/releases/latest/download/AgentXP-Klient.exe)** | .NET Framework 2.0 lub 3.5 (Windows 7 ma go w systemie, starsze: patrz [Instalacja](#instalacja)) |
 
 Linki prowadzą zawsze do najnowszej wersji. Starsze są na stronie [wydań](https://github.com/marekmitonski/AgentXP/releases).
 Nie ma instalatora, każdy program to jeden plik.
 
-- Windows XP nie otworzy już GitHuba. Pobierz klienta na innym komputerze i przenieś go np. pendrivem.
+- Windows XP i starsze nie otworzą już GitHuba. Pobierz klienta na innym komputerze i przenieś go np. pendrivem.
 - Programy nie są podpisane certyfikatem, więc Windows 11 może ostrzec przy pierwszym uruchomieniu: **Więcej informacji**, potem **Uruchom mimo to**.
 
-> Program był dotąd sprawdzany tylko na Windows 11. Jeśli na prawdziwym XP lub 7 coś nie działa, [zgłoś to](https://github.com/marekmitonski/AgentXP/issues).
+> Program był dotąd sprawdzany tylko na Windows 11. Obsługa Windows 98, ME i 2000 jest nowa i **nikt jej jeszcze nie uruchomił na prawdziwym starym komputerze**. Jeśli na Twoim coś nie działa, [zgłoś to](https://github.com/marekmitonski/AgentXP/issues).
 
 ## Co potrafi
 
@@ -27,19 +29,24 @@ Nie ma instalatora, każdy program to jeden plik.
 - uruchamia polecenia i programy na starym komputerze, po Twojej zgodzie
 - trudniejsze pliki (PDF, Office) pobiera na Windows 11, tam je obrabia i odsyła wynik
 - szuka informacji w internecie, także gdy stary komputer nie ma do niego dostępu
+- zna Twoje stałe instrukcje dla danego komputera, np. gdzie są faktury i czego nie ruszać
 
 **Rozmowa na dwóch komputerach**
 - to samo widać na starym komputerze i na Windows 11, z obu można pisać, a kolory pokazują, skąd przyszła wiadomość
 - kilka rozmów naraz, każda z własną nazwą, historią i modelem (np. Opus, Sonnet, Haiku)
+- gdy agent musi o coś zapytać, odpowiadasz jednym kliknięciem
 - obrazy wklejane przez Ctrl+V, a na starym komputerze także wycinek ekranu zaznaczany myszą
 
 **Kontrola i wygoda**
 - agent widzi tylko wskazane foldery, a o zgodę na polecenia i usuwanie pyta na starym komputerze
+- przycisk **Wyjaśnij prostym językiem** mówi przed zgodą, co dana operacja zrobi i czy jest ryzykowna
+- przycisk **Cofnij zmiany** przywraca pliki sprzed ostatniej odpowiedzi agenta
 - serwery w sieci widać na liście, a połączenie wymaga kodu parowania i jest szyfrowane
 - programy same znajdują nowe wersje i proponują ich instalację
+- okna po polsku, angielsku, niemiecku, hiszpańsku, francusku i portugalsku
 
 ```
- Windows XP / 7                    sieć lokalna               Windows 11
+ Windows 98 - 7                    sieć lokalna               Windows 11
  AgentXP-Klient.exe  <--- szyfrowane połączenie --->  AgentXP-Serwer.exe --> Claude Code
  foldery + rozmowa                                    narzędzia agenta       (Twoje konto)
 ```
@@ -52,17 +59,23 @@ Nie ma instalatora, każdy program to jeden plik.
 2. Kliknij **Zainstaluj / zaloguj Claude**, jeśli napis „Claude” nie jest zielony. Więcej w części „Co musi być na serwerze”.
 3. Kliknij **Odblokuj w zaporze** (jednorazowo).
 
-**Windows XP / 7**
+**Stary komputer**
 
 1. Skopiuj i uruchom `AgentXP-Klient.exe`.
    - Windows 7: nic więcej nie trzeba instalować.
    - Windows XP: potrzebny jest .NET Framework 2.0 lub 3.5. Jeśli go nie ma, pojawi się błąd przy starcie.
      Zainstaluj wtedy .NET Framework 3.5 SP1 (wymaga XP SP2 lub nowszego).
+   - Windows 2000: .NET Framework 2.0 (wymaga Service Pack 4 i Windows Installer 3.0).
+   - Windows 98 / ME: .NET Framework 2.0 w pierwszym wydaniu, bez dodatków Service Pack. Wymaga Windows Installer 2.0
+     i Internet Explorera 5.01 lub nowszego.
+   - Windows 95 i NT 4.0 nie są obsługiwane, bo nie ma dla nich .NET Framework 2.0.
 2. Otworzy się lista serwerów widocznych w sieci (później: przycisk **Serwery...**). Wybierz swój, wpisz kod parowania
    z okna serwera i kliknij **Połącz**. Jeśli go nie widać, wpisz adres IP z okna serwera.
 3. Kliknij **Dodaj...** i wskaż foldery dla agenta.
 
 Następnym razem klient połączy się sam z ostatnio używanym serwerem. Kody innych serwerów też pamięta.
+
+**Język** wybiera się z listy: u klienta w prawym górnym rogu, na serwerze w zakładce **Parowanie i ustawienia**. Na początku jest taki jak w systemie.
 
 ## Aktualizacje
 
@@ -95,6 +108,11 @@ Pisz na dole okna i naciśnij Enter (Shift+Enter to nowa linia). Na pole tekstow
 - **Obrazy**: wklej je przez Ctrl+V (zrzut ekranu, skopiowane zdjęcie albo plik graficzny), na obu komputerach.
   Na starym komputerze przycisk **Wycinek** pozwala zaznaczyć fragment ekranu i od razu go dołącza. Przed wysłaniem obraz można
   powiększyć kliknięciem albo usunąć przyciskiem **X**. W wiadomości mogą być najwyżej 4. Dwuklik w rozmowie otwiera pełny obraz.
+- **Pytania agenta**: gdy agent potrzebuje decyzji, pod rozmową pojawiają się przyciski z odpowiedziami. Można też wpisać własną. Odpowiedzieć można z obu komputerów.
+- **Instrukcje...**: stałe wskazówki dla tego komputera, które agent zna w każdej rozmowie. Działają od następnej wiadomości.
+- **Cofnij zmiany**: przywraca zmienione, przeniesione i usunięte pliki oraz usuwa utworzone, po potwierdzeniu na starym komputerze. Kolejne kliknięcie cofa
+  wcześniejszą odpowiedź. Pomija pliki, które ktoś później zmienił, oraz większe niż 50 MB. Nie cofa skutków poleceń i programów.
+  Działa do zamknięcia programu na starym komputerze.
 - O zgodę program pyta zawsze na starym komputerze, także gdy polecenie napisano na Windows 11.
 - Każda rozmowa ma swój **model**. Lista pochodzi z zalogowanego konta, a przy odpowiedzi widać, który model jej udzielił.
 - Rozmowy są zapisane na serwerze w `%APPDATA%\AgentXP\rozmowy`.
@@ -104,12 +122,18 @@ Pisz na dole okna i naciśnij Enter (Shift+Enter to nowa linia). Na pole tekstow
 - Agent widzi tylko dodane foldery. Każdy może być „zapis i odczyt” albo „tylko odczyt”. Pilnuje tego stary komputer, nie serwer.
 - Domyślnie klient pyta o zgodę na uruchomienie polecenia i na usunięcie. Można też włączyć pytanie o każdą zmianę.
 - **Zatwierdzone polecenie może sięgnąć poza udostępnione foldery**, dlatego czytaj je przed kliknięciem „Zezwól”.
+- „Wyjaśnij prostym językiem” to opinia AI, która może się mylić. Nie zastępuje zgody i niczego sama nie zatwierdza.
 - Usunięte pliki trafiają do Kosza. Poprzednie wersje nadpisanych plików (do 50 MB) są w `%APPDATA%\AgentXP\kopie`. Ten folder nie czyści się sam.
 - Nazwę i adres serwera widzi każdy w sieci lokalnej, ale połączyć się można tylko z kodem parowania.
 - Połączenie jest szyfrowane kluczem z kodu parowania. Nie wystawiaj portu 47800 do internetu.
 - Treść plików czytanych przez agenta trafia do Claude, tak jak w zwykłym Claude Code.
 - Opcja „Agent może uruchamiać programy na tym komputerze” na serwerze jest domyślnie wyłączona.
   Przydaje się do dokumentów Office i kompilacji, ale takie programy nie są ograniczone do folderu roboczego.
+
+## Ograniczenia Windows 98 i ME
+
+- Polecenia wykonuje COMMAND.COM, więc działają tylko proste polecenia i programy z tamtych lat.
+- Nazwy plików ze znakami spoza języka systemu mogą być niedostępne.
 
 ## Gdy coś nie działa
 
@@ -130,6 +154,7 @@ dwie pierwsze zmienia się w `shared/App.cs`. Niegotowe zmiany trzymaj na osobne
 - `shared/` – protokół, szyfrowanie, kodowania tekstu, panel rozmów (`ChatPanel.cs`)
 - `client/` – okno, operacje na plikach i kontrola dostępu (`FileOps.cs`)
 - `server/` – połączenia, zapis rozmów (`Book.cs`), uruchamianie Claude Code (`AgentRunner.cs`), narzędzia agenta (`McpHost.cs`)
-- `test/` – test bez okna
+- `shared/jezyki.txt` – tłumaczenia: polski napis, a pod nim pięć języków. `perl test/tlumaczenia.pl` sprawdza, czy są kompletne (robi to też każde wydanie)
+- `test/` – test bez okna (`SmokeTest.cs`) i test, czy napisy mieszczą się w oknach we wszystkich językach (`OknaTest.cs`)
 
 Ustawienia są w `%APPDATA%\AgentXP`, a pliki robocze agenta w `Dokumenty\AgentXP`.

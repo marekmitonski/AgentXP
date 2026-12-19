@@ -47,15 +47,15 @@ namespace AgentXP
         {
             lock (sync)
             {
-                Set("Sprawdzam aktualizacje...");
+                Set(L.T("Sprawdzam aktualizacje..."));
                 try { Set(CheckNow()); }
                 catch (WebException e)
                 {
                     var r = e.Response as HttpWebResponse;
-                    Set(r != null && r.StatusCode == HttpStatusCode.NotFound ? "Na GitHubie nie ma jeszcze żadnego wydania."
-                        : "Nie udało się sprawdzić aktualizacji: " + e.Message);
+                    Set(r != null && r.StatusCode == HttpStatusCode.NotFound ? L.T("Na GitHubie nie ma jeszcze żadnego wydania.")
+                        : L.F("Nie udało się sprawdzić aktualizacji: {0}", e.Message));
                 }
-                catch (Exception e) { Set("Aktualizacja nie powiodła się: " + e.Message); log(Status); }
+                catch (Exception e) { Set(L.F("Aktualizacja nie powiodła się: {0}", e.Message)); log(Status); }
             }
         }
 
@@ -74,18 +74,18 @@ namespace AgentXP
             Dictionary<string, object> rel;
             using (var w = Web()) rel = (Dictionary<string, object>)new JavaScriptSerializer().DeserializeObject(w.DownloadString(Latest));
             string v = ((string)rel["tag_name"]).TrimStart('v');
-            if (App.Newer(App.Version, v)) return "Masz wersję " + App.Version + ", nowszą niż wydana (" + v + ").";
+            if (App.Newer(App.Version, v)) return L.F("Masz wersję {0}, nowszą niż wydana ({1}).", App.Version, v);
 
             Directory.CreateDirectory(Dir);
             var assets = ((object[])rel["assets"]).Cast<Dictionary<string, object>>().ToList();
             // Program klienta pobieramy też dla bieżącej wersji, żeby zaktualizować stare komputery.
             Fetch(assets, ClientFile, v);
-            if (!App.Newer(v, App.Version)) return "Masz najnowszą wersję (" + App.Version + ").";
+            if (!App.Newer(v, App.Version)) return L.F("Masz najnowszą wersję ({0}).", App.Version);
 
             Fetch(assets, ServerFile, v);
             Ready = v;
-            if (notified != v) { notified = v; log("Pobrano nową wersję " + v + ". Można ją zainstalować w zakładce \"Parowanie i ustawienia\"."); }
-            return "Pobrano nową wersję " + v + " (masz " + App.Version + ").";
+            if (notified != v) { notified = v; log(L.F("Pobrano nową wersję {0}. Można ją zainstalować w zakładce \"{1}\".", v, L.T("Parowanie i ustawienia"))); }
+            return L.F("Pobrano nową wersję {0} (masz {1}).", v, App.Version);
         }
 
         static void Fetch(List<Dictionary<string, object>> assets, string file, string version)
@@ -93,17 +93,17 @@ namespace AgentXP
             string dest = Local(file, version);
             if (File.Exists(dest)) return;
             var a = assets.FirstOrDefault(x => (string)x["name"] == file);
-            if (a == null) throw new IOException("w wydaniu " + version + " brakuje pliku " + file + ".");
+            if (a == null) throw new IOException(L.F("w wydaniu {0} brakuje pliku {1}.", version, file));
             byte[] data;
             using (var w = Web()) data = w.DownloadData((string)a["browser_download_url"]);
             object digest;
             a.TryGetValue("digest", out digest);
             using (var sha = SHA256.Create())
                 if ("sha256:" + BitConverter.ToString(sha.ComputeHash(data)).Replace("-", "").ToLowerInvariant() != digest as string)
-                    throw new IOException("suma kontrolna pliku " + file + " się nie zgadza.");
+                    throw new IOException(L.F("suma kontrolna pliku {0} się nie zgadza.", file));
             string tmp = dest + ".tmp";
             File.WriteAllBytes(tmp, data);
-            if (App.VersionOf(tmp) != version) { File.Delete(tmp); throw new IOException("plik " + file + " ma inny numer wersji niż wydanie."); }
+            if (App.VersionOf(tmp) != version) { File.Delete(tmp); throw new IOException(L.F("plik {0} ma inny numer wersji niż wydanie.", file)); }
             File.Move(tmp, dest);
         }
 
@@ -116,6 +116,6 @@ namespace AgentXP
             return null;
         }
 
-        public void Install() { App.ReplaceAndRestart(Local(ServerFile, Ready)); }
+        public void Install() { App.ReplaceAndRestart(Local(ServerFile, Ready), false); }
     }
 }

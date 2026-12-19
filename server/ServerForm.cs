@@ -18,6 +18,7 @@ namespace AgentXP
         {
             if (args.Length == 2 && args[0] == "--mcp") { McpBridge.Run(args[1]); return; }
             App.FinishUpdate(args);
+            L.Init(ServerCore.SavedLanguage());
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             var core = new ServerCore();
@@ -25,7 +26,7 @@ namespace AgentXP
             try { core.Start(); }
             catch (SocketException e)
             {
-                MessageBox.Show("Nie można uruchomić serwera (port " + Proto.Port + "). Czy AgentXP-Serwer już działa?\n\n" + e.Message, "AgentXP");
+                MessageBox.Show(L.F("Nie można uruchomić serwera (port {0}). Czy AgentXP-Serwer już działa?", Proto.Port) + "\n\n" + e.Message, "AgentXP");
                 return;
             }
             core.Updater.Start();
@@ -41,8 +42,9 @@ namespace AgentXP
         readonly Label claude = new Label(), clients = new Label(), ips = new Label();
         readonly NotifyIcon tray = new NotifyIcon();
         readonly TabControl tabs = new TabControl();
-        readonly TabPage chatPage = new TabPage("Rozmowy"), setupPage = new TabPage("Parowanie i ustawienia");
-        readonly ComboBox pcs = new ComboBox();
+        readonly TabPage chatPage = new TabPage(L.T("Rozmowy")), setupPage = new TabPage(L.T("Parowanie i ustawienia"));
+        readonly ComboBox pcs = new ComboBox(), language = new ComboBox();
+        readonly Label offline = new Label();
         ChatPanel panel;
         Book book;
         Action<Msg> viewer;
@@ -69,46 +71,53 @@ namespace AgentXP
             Controls.Add(tabs);
             BuildChat();
 
-            AddLabel("Kod parowania (wpisz go na starym komputerze):", 14, 14);
+            AddLabel(L.T("Kod parowania (wpisz go na starym komputerze):"), 14, 14);
             code.SetBounds(16, 36, 230, 34);
             code.ReadOnly = true;
             code.Font = new Font("Consolas", 16f, FontStyle.Bold);
             code.TextAlign = HorizontalAlignment.Center;
             code.Text = core.Settings.Code;
             setupPage.Controls.Add(code);
-            AddButton("Nowy kod", 256, 37, 90, () =>
+            AddButton(L.T("Nowy kod"), 256, 37, 90, () =>
             {
-                if (MessageBox.Show(this, "Połączone komputery trzeba będzie sparować od nowa. Zmienić kod?", Text, MessageBoxButtons.YesNo) != DialogResult.Yes) return;
+                if (MessageBox.Show(this, L.T("Połączone komputery trzeba będzie sparować od nowa. Zmienić kod?"), Text, MessageBoxButtons.YesNo) != DialogResult.Yes) return;
                 core.ChangeCode();
                 code.Text = core.Settings.Code;
             });
             ips.SetBounds(360, 14, 550, 58);
-            ips.Text = "Na starym komputerze ten serwer jest widoczny jako:\n" + Environment.MachineName + "  (" + Addresses() + ")";
+            ips.Text = L.T("Na starym komputerze ten serwer jest widoczny jako:") + "\n" + Environment.MachineName + "  (" + Addresses() + ")";
             setupPage.Controls.Add(ips);
 
             claude.SetBounds(14, 84, 330, 20);
-            claude.Text = "Claude: sprawdzam...";
+            claude.Text = L.T("Claude: sprawdzam...");
             setupPage.Controls.Add(claude);
-            AddButton("Zainstaluj / zaloguj Claude", 360, 78, 170, SetupClaude);
-            AddButton("Sprawdź", 536, 78, 88, CheckClaude);
+            AddButton(L.T("Zainstaluj / zaloguj Claude"), 360, 78, 170, SetupClaude);
+            AddButton(L.T("Sprawdź"), 536, 78, 88, CheckClaude);
 
             clients.SetBounds(14, 112, 900, 20);
             setupPage.Controls.Add(clients);
 
-            var exec = new CheckBox { Text = "Agent może uruchamiać programy na tym komputerze (Windows 11)", Checked = core.Settings.AllowExec };
+            var exec = new CheckBox { Text = L.T("Agent może uruchamiać programy na tym komputerze (Windows 11)"), Checked = core.Settings.AllowExec };
             exec.SetBounds(16, 138, 420, 22);
             exec.CheckedChanged += delegate { core.Settings.AllowExec = exec.Checked; core.Settings.Save(); };
-            new ToolTip().SetToolTip(exec, "Potrzebne do pracy z dokumentami Office, kompilacji itp.\nTakie programy nie są ograniczone do folderu roboczego.");
+            new ToolTip().SetToolTip(exec, L.T("Potrzebne do pracy z dokumentami Office, kompilacji itp.\nTakie programy nie są ograniczone do folderu roboczego."));
             setupPage.Controls.Add(exec);
-            AddButton("Odblokuj w zaporze", 16, 168, 150, Firewall);
-            AddButton("Folder roboczy", 174, 168, 120, () =>
+            language.DropDownStyle = ComboBoxStyle.DropDownList;
+            language.Items.AddRange(L.Names);
+            language.SelectedIndex = L.Current;
+            language.SetBounds(796, 138, 120, 24);
+            language.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            language.SelectedIndexChanged += delegate { ChangeLanguage(); };
+            setupPage.Controls.Add(language);
+            AddButton(L.T("Odblokuj w zaporze"), 16, 168, 150, Firewall);
+            AddButton(L.T("Folder roboczy"), 174, 168, 120, () =>
             {
                 Directory.CreateDirectory(ServerCore.WorkRoot);
                 Process.Start(ServerCore.WorkRoot);
             });
 
             update.SetBounds(302, 168, 160, 28);
-            update.Text = "Sprawdź aktualizacje";
+            update.Text = L.T("Sprawdź aktualizacje");
             update.Click += delegate { if (core.Updater.Ready == "") Task.Run(() => core.Updater.Check()); else InstallUpdate(); };
             setupPage.Controls.Add(update);
             updateInfo.SetBounds(470, 174, 450, 20);
@@ -148,20 +157,24 @@ namespace AgentXP
         class PcItem
         {
             public Book Book;
-            public override string ToString() { return Book.Name + (Book.Online ? "  (połączony)" : "  (rozłączony)"); }
+            public override string ToString() { return Book.Name + "  (" + (Book.Online ? L.T("połączony") : L.T("rozłączony")) + ")"; }
         }
 
         void BuildChat()
         {
-            chatPage.Controls.Add(new Label { Text = "Stary komputer:", AutoSize = true, Location = new Point(10, 12) });
+            chatPage.Controls.Add(new Label { Text = L.T("Stary komputer:"), AutoSize = true, Location = new Point(10, 12) });
             pcs.DropDownStyle = ComboBoxStyle.DropDownList;
             pcs.SetBounds(108, 8, 280, 24);
             pcs.SelectedIndexChanged += delegate { if (pcs.SelectedItem != null) ShowBook(((PcItem)pcs.SelectedItem).Book); };
             chatPage.Controls.Add(pcs);
+            offline.SetBounds(398, 12, 520, 18);
+            offline.ForeColor = Color.Firebrick;
+            chatPage.Controls.Add(offline);
             panel = new ChatPanel(ChatPanel.FromServer, Font, 0);
             panel.SetBounds(0, 38, 932, 572);
             panel.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-            panel.SetOnline(false, "Żaden komputer nie był połączony");
+            panel.SetOnline(false);
+            offline.Text = L.T("Żaden komputer nie był połączony");
             panel.Post = m =>
             {
                 var b = book; var v = viewer;
@@ -184,7 +197,8 @@ namespace AgentXP
                 viewer = m => Ui(() => { if (book == b) panel.Receive(m); });
                 b.Attach(viewer);
             }
-            panel.SetOnline(b.Online, "Komputer rozłączony, można tylko czytać");
+            panel.SetOnline(b.Online);
+            offline.Text = b.Online ? "" : L.T("Komputer rozłączony, można tylko czytać");
         }
 
         void ShowBooks()
@@ -208,17 +222,31 @@ namespace AgentXP
             updateInfo.Text = core.Updater.Status;
             if (v == "") return;
             bool first = !Text.Contains(v);
-            update.Text = "Zainstaluj " + v;
+            update.Text = L.F("Zainstaluj {0}", v);
             update.Font = new Font(Font, FontStyle.Bold);
             updateInfo.ForeColor = Color.Green;
-            Text = Title + " - jest nowa wersja " + v;
-            if (first && tray.Visible) tray.ShowBalloonTip(10000, "AgentXP", "Jest nowa wersja " + v + ".", ToolTipIcon.Info);
+            Text = Title + " - " + L.F("jest nowa wersja {0}", v);
+            if (first && tray.Visible) tray.ShowBalloonTip(10000, "AgentXP", L.F("jest nowa wersja {0}", v), ToolTipIcon.Info);
+        }
+
+        void ChangeLanguage()
+        {
+            if (language.SelectedIndex == L.Current) return;
+            if (core.Books.Any(b => b.Busy) && MessageBox.Show(this, L.T("Agent właśnie pracuje i zostanie przerwany. Zmienić język teraz?"), Title, MessageBoxButtons.YesNo) != DialogResult.Yes)
+            {
+                language.SelectedIndex = L.Current;
+                return;
+            }
+            core.Settings.Language = L.Codes[language.SelectedIndex];
+            core.Settings.Save();
+            App.Restart();
+            Close();
         }
 
         void InstallUpdate()
         {
-            string busy = core.Books.Any(b => b.Busy) ? "Agent właśnie pracuje i zostanie przerwany.\n\n" : "";
-            if (MessageBox.Show(this, busy + "Zainstalować wersję " + core.Updater.Ready + "? Serwer uruchomi się ponownie, a stare komputery połączą się same i zaproponują aktualizację u siebie.",
+            string busy = core.Books.Any(b => b.Busy) ? L.T("Agent właśnie pracuje i zostanie przerwany.") + "\n\n" : "";
+            if (MessageBox.Show(this, busy + L.F("Zainstalować wersję {0}? Serwer uruchomi się ponownie, a stare komputery połączą się same i zaproponują aktualizację u siebie.", core.Updater.Ready),
                 Text, MessageBoxButtons.YesNo) != DialogResult.Yes) return;
             core.Updater.Install();
             Close();
@@ -246,13 +274,13 @@ namespace AgentXP
                     && n.GetIPProperties().GatewayAddresses.Count > 0)
                 .SelectMany(n => n.GetIPProperties().UnicastAddresses)
                 .Where(u => u.Address.AddressFamily == AddressFamily.InterNetwork).Select(u => u.Address.ToString()).ToArray();
-            return l.Length == 0 ? "(brak sieci)" : string.Join(", ", l);
+            return l.Length == 0 ? "(" + L.T("brak sieci") + ")" : string.Join(", ", l);
         }
 
         void ShowClients()
         {
             var l = core.Clients;
-            clients.Text = l.Count == 0 ? "Połączone komputery: brak" : "Połączone komputery: " + string.Join(", ", l.Select(c => c.Name + " (" + c.Ip + ")"));
+            clients.Text = L.F("Połączone komputery: {0}", l.Count == 0 ? L.T("brak") : string.Join(", ", l.Select(c => c.Name + " (" + c.Ip + ")")));
             clients.ForeColor = l.Count == 0 ? SystemColors.ControlText : Color.Green;
         }
 
@@ -266,8 +294,8 @@ namespace AgentXP
                 {
                     string exe = Claude.Find(core.Settings.ClaudePath);
                     found = exe;
-                    if (exe == null) t = "Claude: nie znaleziono Claude Code";
-                    else { ok = Claude.LoggedIn(exe); t = ok ? "Claude: gotowy, konto zalogowane" : "Claude: trzeba się zalogować"; }
+                    if (exe == null) t = L.T("Claude: nie znaleziono Claude Code");
+                    else { ok = Claude.LoggedIn(exe); t = ok ? L.T("Claude: gotowy, konto zalogowane") : L.T("Claude: trzeba się zalogować"); }
                 }
                 catch (Exception e) { t = "Claude: " + e.Message; }
                 Ui(() => { claude.Text = t; claude.ForeColor = ok ? Color.Green : Color.Firebrick; });
@@ -276,9 +304,9 @@ namespace AgentXP
                 {
                     var l = Claude.Models(found);
                     core.SetModels(l);
-                    core.Write(l.Count == 0 ? "Claude nie podał listy modeli." : "Dostępne modele: " + (l.Count - 1));
+                    core.Write(l.Count == 0 ? L.T("Claude nie podał listy modeli.") : L.F("Dostępne modele: {0}", l.Count - 1));
                 }
-                catch (Exception e) { core.Write("Nie udało się pobrać listy modeli: " + e.Message); }
+                catch (Exception e) { core.Write(L.F("Nie udało się pobrać listy modeli: {0}", e.Message)); }
             });
         }
 
@@ -288,7 +316,7 @@ namespace AgentXP
             ProcessStartInfo si;
             if (exe == null)
             {
-                if (MessageBox.Show(this, "Pobrać i zainstalować Claude Code z oficjalnej strony claude.ai?", Text, MessageBoxButtons.YesNo) != DialogResult.Yes) return;
+                if (MessageBox.Show(this, L.T("Pobrać i zainstalować Claude Code z oficjalnej strony claude.ai?"), Text, MessageBoxButtons.YesNo) != DialogResult.Yes) return;
                 si = new ProcessStartInfo("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -Command \"irm https://claude.ai/install.ps1 | iex; Read-Host 'Nacisnij Enter, a potem kliknij przycisk jeszcze raz, aby sie zalogowac'\"");
             }
             else si = new ProcessStartInfo(exe, "auth login");
@@ -306,7 +334,7 @@ namespace AgentXP
                 "netsh advfirewall firewall add rule name=\"AgentXP-Serwer\" dir=in action=allow program=\"" + exe + "\" remoteip=localsubnet profile=any";
             var p = Process.Start(new ProcessStartInfo("cmd.exe", cmd) { Verb = "runas", UseShellExecute = true, WindowStyle = ProcessWindowStyle.Hidden });
             p.WaitForExit(20000);
-            core.Write(p.HasExited && p.ExitCode == 0 ? "Zapora: dodano zgodę dla sieci lokalnej." : "Zapora: nie udało się dodać reguły.");
+            core.Write(p.HasExited && p.ExitCode == 0 ? L.T("Zapora: dodano zgodę dla sieci lokalnej.") : L.T("Zapora: nie udało się dodać reguły."));
         }
     }
 }

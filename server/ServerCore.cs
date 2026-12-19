@@ -14,7 +14,7 @@ namespace AgentXP
 {
     public class Settings
     {
-        public string Id, Code, ClaudePath = "", Model = "";
+        public string Id, Code, ClaudePath = "", Model = "", Language = "";
         public bool AllowExec;
         readonly Dictionary<string, string> oldSessions = // z wersji 1.0
             new Dictionary<string, string>();
@@ -29,6 +29,7 @@ namespace AgentXP
                 else if (kv.Key == "kod") s.Code = kv.Value;
                 else if (kv.Key == "claude") s.ClaudePath = kv.Value;
                 else if (kv.Key == "model") s.Model = kv.Value;
+                else if (kv.Key == "jezyk") s.Language = kv.Value;
                 else if (kv.Key == "programy") s.AllowExec = kv.Value == "1";
                 else if (kv.Key.StartsWith("rozmowa.")) s.oldSessions[kv.Key.Substring(8)] = kv.Value;
             }
@@ -47,7 +48,7 @@ namespace AgentXP
             {
                 var l = new List<KeyValuePair<string, string>>();
                 Action<string, string> add = (k, v) => l.Add(new KeyValuePair<string, string>(k, v));
-                add("id", Id); add("kod", Code); add("claude", ClaudePath); add("model", Model); add("programy", AllowExec ? "1" : "0");
+                add("id", Id); add("kod", Code); add("claude", ClaudePath); add("model", Model); add("jezyk", Language); add("programy", AllowExec ? "1" : "0");
                 foreach (var kv in oldSessions) add("rozmowa." + kv.Key, kv.Value);
                 Ini.Save("serwer.ini", l);
             }
@@ -73,7 +74,7 @@ namespace AgentXP
         public event Action BooksChanged = delegate { };
         readonly Dictionary<string, Book> books = new Dictionary<string, Book>(StringComparer.OrdinalIgnoreCase);
         volatile List<AgentModel> models = new List<AgentModel> {
-            new AgentModel { Id = "", Name = "Domyślny konta" } }; // do czasu pobrania listy z Claude
+            new AgentModel { Id = "", Name = L.T("Domyślny konta") } }; // do czasu pobrania listy z Claude
         readonly List<ClientSession> clients = new List<ClientSession>();
         TcpListener tcp;
         UdpClient udp;
@@ -83,6 +84,12 @@ namespace AgentXP
         public void Write(string s) { Log(s); }
 
         public readonly Updater Updater;
+
+        public static string SavedLanguage()
+        {
+            foreach (var kv in Ini.Load("serwer.ini")) if (kv.Key == "jezyk") return kv.Value;
+            return "";
+        }
 
         public ServerCore()
         {
@@ -139,9 +146,9 @@ namespace AgentXP
                 udp = new UdpClient(new IPEndPoint(IPAddress.Any, Proto.Port));
                 Spawn(DiscoveryLoop);
             }
-            catch (SocketException e) { Log("Automatyczne wyszukiwanie nie działa (" + e.Message + "). Na starym komputerze wpisz adres IP."); }
+            catch (SocketException e) { Log(L.F("Automatyczne wyszukiwanie nie działa ({0}). Na starym komputerze wpisz adres IP.", e.Message)); }
             Spawn(PingLoop);
-            Log("Serwer działa i czeka na połączenie.");
+            Log(L.T("Serwer działa i czeka na połączenie."));
         }
 
         public void Stop()
@@ -157,7 +164,7 @@ namespace AgentXP
             Settings.Save();
             psk = Proto.KeyFromCode(Settings.Code);
             foreach (var c in Clients) c.Close();
-            Log("Nowy kod parowania. Stare komputery trzeba sparować ponownie.");
+            Log(L.T("Nowy kod parowania. Stare komputery trzeba sparować ponownie."));
         }
 
         static void Spawn(ThreadStart a) { new Thread(a) { IsBackground = true }.Start(); }
@@ -220,8 +227,8 @@ namespace AgentXP
                 if (hello.Num("proto") != Proto.Version)
                 {
                     // Początek rozmowy (hello, update) musi zostać taki sam we wszystkich wersjach, inaczej klient się nie zaktualizuje.
-                    Log("Na komputerze " + hello.Str("name") + " (" + ip + ") jest inna wersja programu. "
-                        + (update == null ? "Skopiuj tam aktualny AgentXP-Klient.exe." : "Wysyłam mu nową."));
+                    Log(L.F("Na komputerze {0} ({1}) jest inna wersja programu.", hello.Str("name"), ip) + " "
+                        + (update == null ? L.T("Skopiuj tam aktualny AgentXP-Klient.exe.") : L.T("Wysyłam mu nową.")));
                     ch.Send(new Msg("hello").Set("proto", Proto.Version).Set("app", App.Version).Set("name", Environment.MachineName));
                     if (update != null) { ch.Send(update); ch.Receive(); } // czekamy, aż klient odbierze i się rozłączy
                     return;
@@ -238,7 +245,7 @@ namespace AgentXP
                     clients.Add(s);
                 }
                 foreach (var o in old) o.Close();
-                Log("Połączono: " + s.Name + " (" + s.Os + ", " + ip + ")");
+                Log(L.F("Połączono: {0}", s.Name + " (" + s.Os + ", " + ip + ")"));
                 s.Book = BookOf(s.Name);
                 s.Book.Connect(s);
                 if (update != null) s.Post(update);
@@ -246,8 +253,8 @@ namespace AgentXP
                 BooksChanged();
                 s.ReadLoop();
             }
-            catch (CryptographicException) { Log("Odrzucono połączenie z " + ip + ": zły kod parowania."); }
-            catch (Exception e) { if (s != null) Log("Rozłączono: " + s.Name + " (" + e.Message + ")"); }
+            catch (CryptographicException) { Log(L.F("Odrzucono połączenie z {0}: zły kod parowania.", ip)); }
+            catch (Exception e) { if (s != null) Log(L.F("Rozłączono: {0}", s.Name + " (" + e.Message + ")")); }
             finally
             {
                 if (s != null)
@@ -318,9 +325,25 @@ namespace AgentXP
                         break;
                     case "info": SetInfo(m); break;
                     case "pong": break;
+                    case "explain": Explain(m); break;
                     default: Book.Handle(m, ChatPanel.FromPc, Post); break;
                 }
             }
+        }
+
+        void Explain(Msg m)
+        {
+            new Thread(() =>
+            {
+                string r = "";
+                try
+                {
+                    string exe = Claude.Find(Server.Settings.ClaudePath);
+                    if (exe != null) r = Claude.Explain(exe, Os, m.Str("text"), m.Str("lang"));
+                }
+                catch (Exception e) { Server.Write(e.Message); }
+                Post(new Msg("explained").Set("id", m.Str("id")).Set("text", r));
+            }) { IsBackground = true }.Start();
         }
 
         /// Wysyła w tle, w kolejności wywołań. Nie czeka na sieć, więc można wołać pod blokadą.

@@ -94,8 +94,87 @@ namespace AgentXP
             Check("usunięcie do Kosza", Ok(Do(Op("delete", rw + "\\sub3"))) && !Directory.Exists(rw + "\\sub3"));
             Check("nie można usunąć udostępnionego folderu", !Ok(Do(Op("delete", rw))));
 
+            Undo(rw);
+            Old9x(rw);
+            Languages();
+
             Console.WriteLine(failed == 0 ? "Wszystko działa." : "Błędów: " + failed);
             return failed;
+        }
+
+        static string UndoLast(string thread)
+        {
+            Journal j = ops.LastChanges(thread);
+            return j == null ? null : ops.Undo(thread, j);
+        }
+
+        static void Undo(string rw)
+        {
+            string d = rw + "\\cofanie", a = d + "\\a.txt", b = d + "\\b.txt", nowy = d + "\\x\\y\\nowy.txt";
+            Directory.CreateDirectory(d + "\\stary");
+            File.WriteAllText(a, "pierwotny");
+            File.WriteAllText(b, "pierwotny b");
+            File.WriteAllText(d + "\\stary\\w.txt", "w środku");
+            ops.EndTurn("U");
+            Msg[] steps = {
+                Put(a, "zmiana 1"), Put(a, "zmiana druga"), Put(nowy, "nowy"), Put(nowy, "nowy zmieniony"),
+                Op("move", b).Set("to", d + "\\c.txt"), Put(d + "\\c.txt", "zmieniony po przeniesieniu"),
+                Op("delete", d + "\\stary"), Op("copy", a).Set("to", d + "\\kopia.txt") };
+            foreach (Msg s in steps) if (!Ok(Do(s.Set("thread", "U")))) Check("krok przed cofaniem", false);
+            Check("w trakcie odpowiedzi nie ma czego cofać", ops.LastChanges("U") == null);
+            ops.EndTurn("U");
+            ops.EndTurn("U"); // odpowiedź bez zmian nie zasłania poprzedniej
+            Check("cofanie: lista zmian", ops.LastChanges("U") != null && ops.LastChanges("U").Describe(3).Split('\n').Length == 5 && ops.LastChanges("inny") == null);
+            UndoLast("U");
+            Check("cofanie: plik zmieniony dwa razy", File.ReadAllText(a) == "pierwotny");
+            Check("cofanie: utworzony plik i foldery znikają", !Directory.Exists(d + "\\x") && !File.Exists(d + "\\kopia.txt"));
+            Check("cofanie: przeniesiony i zmieniony", File.Exists(b) && File.ReadAllText(b) == "pierwotny b" && !File.Exists(d + "\\c.txt"));
+            Check("cofanie: usunięty folder wraca", File.Exists(d + "\\stary\\w.txt") && File.ReadAllText(d + "\\stary\\w.txt") == "w środku");
+            Check("cofanie działa raz", UndoLast("U") == null);
+
+            Do(Put(a, "agent").Set("thread", "U"));
+            Do(Put(d + "\\nowszy.txt", "agent").Set("thread", "U"));
+            ops.EndTurn("U");
+            File.WriteAllText(a, "użytkownik po agencie");
+            File.WriteAllText(d + "\\nowszy.txt", "dopisane przez użytkownika");
+            UndoLast("U");
+            Check("cofanie nie rusza późniejszych zmian", File.ReadAllText(a) == "użytkownik po agencie" && File.Exists(d + "\\nowszy.txt"));
+
+            Do(Put(a, "agent 2").Set("thread", "U"));
+            ops.EndTurn("U");
+            List<Share> old = ops.Shares;
+            ops.Shares = new List<Share>(new Share[] { new Share(rw, false) });
+            UndoLast("U");
+            Check("cofanie szanuje odebrany dostęp", File.ReadAllText(a) == "agent 2");
+            ops.Shares = old;
+        }
+
+        /// Ścieżka dla Windows 98 / ME na tyle, na ile da się ją przejść na nowym systemie.
+        static void Old9x(string rw)
+        {
+            OldWindows.Is9x = true;
+            OldWindows.Shell9x = "cmd.exe";
+            string f = rw + "\\dziewięć.txt";
+            Check("98: zapis i nadpisanie", Ok(Do(Put(f, "raz"))) && Ok(Do(Put(f, "dwa"))) && File.ReadAllText(f) == "dwa" && Directory.GetFiles(rw, "*axp*").Length == 0);
+            Msg r = Do(Op("run", "").Set("command", "echo wynik"));
+            Check("98: wynik polecenia przez plik", Ok(r) && Encoding.ASCII.GetString(r.Bytes("data")).Trim() == "wynik");
+            DateTime t0 = DateTime.Now;
+            r = Do(Op("run", "").Set("command", "ping -n 30 127.0.0.1").Set("timeout", 1));
+            Check("98: limit czasu", r.Num("timedout") == 1 && (DateTime.Now - t0).TotalSeconds < 10);
+            Check("98: bez plików tymczasowych", Array.Find(Directory.GetFiles(Path.GetTempPath(), "axp*.*"), delegate(string x) { return Path.GetFileNameWithoutExtension(x).Length == 8; }) == null);
+            OldWindows.Is9x = false;
+        }
+
+        static void Languages()
+        {
+            Dictionary<string, string[]> t = L.Load();
+            bool ok = t.Count > 150;
+            foreach (string[] v in t.Values) foreach (string s in v) if (string.IsNullOrEmpty(s)) ok = false;
+            L.Init("de");
+            Check("tłumaczenia wbudowane w program", ok && L.T("Anuluj") == "Abbrechen" && L.F("Połączono z {0}", "X") == "Verbunden mit X" && L.T("nieznany napis") == "nieznany napis");
+            L.Init("xx");
+            Check("nieznany język = angielski", L.T("Anuluj") == "Cancel");
+            L.Init("pl");
         }
 
         static void Servers()

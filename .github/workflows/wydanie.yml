@@ -31,6 +31,9 @@ jobs:
           grep -q "\"$v\"" shared/App.cs
           echo "V=$v" >> "$GITHUB_ENV"
 
+      - name: Tłumaczenia
+        run: perl test/tlumaczenia.pl
+
       - name: Budowanie
         shell: cmd
         run: build.cmd

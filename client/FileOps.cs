@@ -25,13 +25,14 @@ namespace AgentXP
         public readonly string Thread;
         public volatile bool Cancelled, WritesAllowed;
         internal readonly List<Process> Running = new List<Process>();
+        internal readonly Journal Journal = new Journal(); // do cofania
         internal readonly Dictionary<string, string> Uploads = new Dictionary<string, string>();
         public Turn(string thread) { Thread = thread; }
     }
 
     public class OpError : Exception { public OpError(string m) : base(m) { } }
 
-    public class FileOps
+    public partial class FileOps
     {
         public const int AskAll = 0, AskDangerous = 1, AskNever = 2;
 
@@ -43,7 +44,7 @@ namespace AgentXP
         readonly Dictionary<string, Turn> turns = new Dictionary<string, Turn>();
         [ThreadStatic] static Turn turn;        // do której odpowiedzi należy operacja z tego wątku systemowego
 
-        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+        [DllImport("kernel32.dll", CharSet = CharSet.Auto)]
         static extern int GetLongPathName(string s, StringBuilder l, int n);
         [DllImport("kernel32.dll")]
         static extern int GetOEMCP();
@@ -69,9 +70,10 @@ namespace AgentXP
                 turns.Remove(thread);
                 t.Cancelled = true;
             }
+            Remember(thread, t.Journal);
             List<Process> l;
             lock (t.Running) l = new List<Process>(t.Running);
-            foreach (Process p in l) KillTree(p);
+            foreach (Process p in l) OldWindows.KillTree(p);
             lock (t.Uploads)
             {
                 foreach (string f in t.Uploads.Values) try { File.Delete(f); } catch { }
@@ -111,7 +113,7 @@ namespace AgentXP
                 case "tree": Tree(q, r); break;
                 case "read": Read(q, r); break;
                 case "put": Put(q, r); break;
-                case "mkdir": { string p = Resolve(q.Str("path"), true); AskWrite("Utworzyć folder?\r\n\r\n" + p); Directory.CreateDirectory(p); break; }
+                case "mkdir": { string p = Resolve(q.Str("path"), true); AskWrite(L.T("Utworzyć folder?") + "\r\n\r\n" + p); MakeDirs(p); break; }
                 case "delete": Delete(q); break;
                 case "move": MoveOrCopy(q, true); break;
                 case "copy": MoveOrCopy(q, false); break;
@@ -341,9 +343,9 @@ namespace AgentXP
             if (q.Num("first") == 1)
             {
                 if (Directory.Exists(p)) throw new OpError("Pod tą ścieżką jest folder: " + p);
-                AskWrite((File.Exists(p) ? "Zmienić istniejący plik?" : "Utworzyć nowy plik?") + "\r\n\r\n" + p
+                AskWrite((File.Exists(p) ? L.T("Zmienić istniejący plik?") : L.T("Utworzyć nowy plik?")) + "\r\n\r\n" + p
                     + (q.Str("note") == "" ? "" : "\r\n\r\n" + q.Str("note")));
-                Directory.CreateDirectory(Path.GetDirectoryName(p));
+                MakeDirs(Path.GetDirectoryName(p));
                 tmp = p + "." + Guid.NewGuid().ToString("N").Substring(0, 8) + ".axp~";
                 lock (turn.Uploads) turn.Uploads[id] = tmp;
             }
@@ -362,10 +364,11 @@ namespace AgentXP
                 {
                     if ((File.GetAttributes(p) & FileAttributes.ReadOnly) != 0)
                         throw new OpError("Plik ma atrybut 'tylko do odczytu': " + p);
-                    Backup(p);
-                    File.Replace(tmp, p, null, true);
+                    string copy = Backup(p);
+                    OldWindows.ReplaceFile(tmp, p);
+                    turn.Journal.Add("changed", p, copy);
                 }
-                else File.Move(tmp, p);
+                else { File.Move(tmp, p); turn.Journal.Add("created", p, ""); }
                 lock (turn.Uploads) turn.Uploads.Remove(id);
             }
             catch
@@ -376,16 +379,7 @@ namespace AgentXP
             }
         }
 
-        /// Poprzednia wersja nadpisywanego pliku trafia do folderu kopii.
-        static void Backup(string p)
-        {
-            if (new FileInfo(p).Length > 50L * 1024 * 1024) return;
-            string dir = Path.Combine(Path.Combine(Ini.Dir, "kopie"), DateTime.Now.ToString("yyyy-MM-dd"));
-            Directory.CreateDirectory(dir);
-            File.Copy(p, Path.Combine(dir, DateTime.Now.ToString("HHmmss-fff") + " " + Path.GetFileName(p)), true);
-        }
-
-        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Auto)]
         struct SHFILEOPSTRUCT
         {
             public IntPtr hwnd;
@@ -398,7 +392,7 @@ namespace AgentXP
             public IntPtr lpszProgressTitle;
         }
         // W 32 bitach shellapi.h pakuje tę strukturę co 1 bajt, w 64 bitach nie.
-        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode, Pack = 1)]
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Auto, Pack = 1)]
         struct SHFILEOPSTRUCT32
         {
             public IntPtr hwnd;
@@ -410,15 +404,15 @@ namespace AgentXP
             public IntPtr hNameMappings;
             public IntPtr lpszProgressTitle;
         }
-        [DllImport("shell32.dll", CharSet = CharSet.Unicode, EntryPoint = "SHFileOperationW")]
+        [DllImport("shell32.dll", CharSet = CharSet.Auto, EntryPoint = "SHFileOperation")]
         static extern int SHFileOperation64(ref SHFILEOPSTRUCT op);
-        [DllImport("shell32.dll", CharSet = CharSet.Unicode, EntryPoint = "SHFileOperationW")]
+        [DllImport("shell32.dll", CharSet = CharSet.Auto, EntryPoint = "SHFileOperation")]
         static extern int SHFileOperation32(ref SHFILEOPSTRUCT32 op);
 
         static void Recycle(string path)
         {
             const ushort flags = 0x40 | 0x10 | 0x4 | 0x400; // ALLOWUNDO, NOCONFIRMATION, SILENT, NOERRORUI
-            IntPtr from = Marshal.StringToHGlobalUni(path + "\0"); // lista kończy się podwójnym zerem
+            IntPtr from = Marshal.StringToHGlobalAuto(path + "\0"); // lista kończy się podwójnym zerem
             try
             {
                 int rc, aborted;
@@ -446,8 +440,10 @@ namespace AgentXP
             if (!dir && !File.Exists(p)) throw new OpError("Nie ma takiego pliku ani folderu: " + p);
             if (IsShareRoot(p)) throw new OpError("Nie można usunąć całego udostępnionego folderu.");
             if (Mode != AskNever)
-                Ask("delete", (dir ? "Przenieść do Kosza CAŁY FOLDER?" : "Przenieść plik do Kosza?") + "\r\n\r\n" + p);
+                Ask("delete", (dir ? L.T("Przenieść do Kosza CAŁY FOLDER?") : L.T("Przenieść plik do Kosza?")) + "\r\n\r\n" + p);
+            string copy = Backup(p);
             Recycle(p);
+            turn.Journal.Add("deleted", p, copy);
         }
 
         void MoveOrCopy(Msg q, bool move)
@@ -459,16 +455,23 @@ namespace AgentXP
             bool sameName = string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
             if ((File.Exists(b) || Directory.Exists(b)) && !sameName) throw new OpError("Cel już istnieje: " + b);
             if (dir && !sameName && Inside(b, a)) throw new OpError("Cel leży wewnątrz źródła.");
-            AskWrite((move ? "Przenieść / zmienić nazwę?" : "Skopiować?") + "\r\n\r\n" + a + "\r\n→ " + b);
-            Directory.CreateDirectory(Path.GetDirectoryName(b));
-            if (!dir) { if (move) File.Move(a, b); else File.Copy(a, b); return; }
+            AskWrite((move ? L.T("Przenieść / zmienić nazwę?") : L.T("Skopiować?")) + "\r\n\r\n" + a + "\r\n-> " + b);
+            MakeDirs(Path.GetDirectoryName(b));
+            if (!dir)
+            {
+                if (move) File.Move(a, b); else File.Copy(a, b);
+                turn.Journal.Add(move ? "moved" : "created", b, move ? a : "");
+                return;
+            }
             if (move && string.Equals(Path.GetPathRoot(a), Path.GetPathRoot(b), StringComparison.OrdinalIgnoreCase))
             {
                 Directory.Move(a, b);
+                turn.Journal.Add("moved", b, a);
                 return;
             }
             if (move) throw new OpError("Folderu nie można przenieść na inny dysk. Skopiuj go, a potem usuń oryginał.");
             CopyDir(a, b);
+            turn.Journal.Add("created", b, "");
         }
 
         void CopyDir(string a, string b)
@@ -494,10 +497,13 @@ namespace AgentXP
             cwd = Resolve(cwd == "" ? sh[0].Path : cwd, false);
             if (!Directory.Exists(cwd)) throw new OpError("Nie ma takiego folderu: " + cwd);
             // Polecenie może sięgnąć poza udostępnione foldery, dlatego domyślnie zawsze pytamy.
-            if (Mode != AskNever) Ask("run", "Uruchomić polecenie na tym komputerze?\r\n\r\n" + cmd + "\r\n\r\nw folderze: " + cwd);
+            if (Mode != AskNever) Ask("run", L.T("Uruchomić polecenie na tym komputerze?") + "\r\n\r\n" + cmd + "\r\n\r\n" + L.F("w folderze: {0}", cwd));
 
             int timeout = (int)Math.Max(1, Math.Min(1800, q.Num("timeout") == 0 ? 120 : q.Num("timeout")));
-            ProcessStartInfo si = new ProcessStartInfo("cmd.exe", "/d /s /c \"" + cmd + "\"");
+            turn.Journal.RanCommands = true;
+            string bat = null, result = null;
+            ProcessStartInfo si = OldWindows.Is9x ? OldWindows.Command9x(cmd, cwd, out bat, out result)
+                : new ProcessStartInfo("cmd.exe", "/d /s /c \"" + cmd + "\"");
             si.WorkingDirectory = cwd;
             si.UseShellExecute = false;
             si.CreateNoWindow = true;
@@ -510,9 +516,9 @@ namespace AgentXP
                 {
                     p.StandardInput.Close();
                     Thread t1 = Pump(p.StandardOutput.BaseStream, output), t2 = Pump(p.StandardError.BaseStream, output);
-                    if (turn.Cancelled) KillTree(p);
+                    if (turn.Cancelled) OldWindows.KillTree(p);
                     bool done = p.WaitForExit(timeout * 1000);
-                    if (!done) { KillTree(p); p.WaitForExit(5000); }
+                    if (!done) { OldWindows.KillTree(p); p.WaitForExit(5000); }
                     // Program uruchomiony przez "start" trzyma otwarte wyjście, więc nie czekamy bez końca.
                     t1.Join(2000); t2.Join(500);
                     CheckCancelled();
@@ -520,6 +526,15 @@ namespace AgentXP
                     r.Set("exit", done ? p.ExitCode : -1);
                 }
                 finally { lock (turn.Running) turn.Running.Remove(p); }
+            }
+            if (bat != null)
+            {
+                try { if (File.Exists(result)) { byte[] b = File.ReadAllBytes(result); lock (output) output.Write(b, 0, Math.Min(b.Length, 200000)); } }
+                catch (IOException) { } // program nadal pisze do pliku
+                for (int i = 0; i < 20; i++) // zamykany właśnie program może jeszcze chwilę trzymać plik
+                    try { File.Delete(bat); File.Delete(result); break; }
+                    catch (IOException) { Thread.Sleep(100); }
+                    catch (UnauthorizedAccessException) { Thread.Sleep(100); }
             }
             lock (output) r.Set("data", output.ToArray());
         }
@@ -540,19 +555,6 @@ namespace AgentXP
             t.IsBackground = true;
             t.Start();
             return t;
-        }
-
-        static void KillTree(Process p)
-        {
-            try
-            {
-                ProcessStartInfo si = new ProcessStartInfo("taskkill.exe", "/T /F /PID " + p.Id);
-                si.UseShellExecute = false;
-                si.CreateNoWindow = true;
-                using (Process k = Process.Start(si)) k.WaitForExit(5000);
-            }
-            catch { } // XP Home nie ma taskkill
-            try { if (!p.HasExited) p.Kill(); } catch { }
         }
     }
 }

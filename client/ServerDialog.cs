@@ -20,7 +20,7 @@ namespace AgentXP
         public ServerDialog(List<SavedServer> servers, string connectedId, Font font)
         {
             saved = servers;
-            Text = "Serwery w sieci";
+            Text = L.T("Serwery w sieci");
             Font = font;
             ClientSize = new Size(500, 330);
             FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -28,15 +28,15 @@ namespace AgentXP
             StartPosition = FormStartPosition.CenterParent;
 
             info.SetBounds(12, 10, 476, 18);
-            info.Text = "Szukam serwerów...";
+            info.Text = L.T("Szukam serwerów...");
             list.SetBounds(12, 30, 476, 168);
             list.View = View.Details;
             list.FullRowSelect = true;
             list.HideSelection = false;
             list.MultiSelect = false;
-            list.Columns.Add("Serwer", 180);
-            list.Columns.Add("Adres", 110);
-            list.Columns.Add("Stan", 160);
+            list.Columns.Add(L.T("Serwer"), 180);
+            list.Columns.Add(L.T("Adres"), 110);
+            list.Columns.Add(L.T("Stan"), 160);
             list.SelectedIndexChanged += delegate
             {
                 if (list.SelectedItems.Count == 0) return;
@@ -46,19 +46,19 @@ namespace AgentXP
             };
             list.DoubleClick += delegate { if (code.Text == "") code.Focus(); else Accept(); };
 
-            AddLabel("Nie ma go na liście? Wpisz adres:", 12, 211);
+            AddLabel(L.T("Nie ma go na liście? Wpisz adres:"), 12, 211);
             address.SetBounds(210, 208, 278, 21);
             address.TextChanged += delegate { if (address.Text != "") list.SelectedItems.Clear(); };
-            AddLabel("Kod parowania z okna serwera:", 12, 243);
+            AddLabel(L.T("Kod parowania z okna serwera:"), 12, 243);
             code.SetBounds(210, 238, 278, 26);
             code.Font = new Font("Courier New", 12f, FontStyle.Bold);
             code.CharacterCasing = CharacterCasing.Upper;
 
             Button ok = new Button(), no = new Button();
-            ok.Text = "Połącz";
+            ok.Text = L.T("Połącz");
             ok.SetBounds(306, 288, 88, 28);
             ok.Click += delegate { Accept(); };
-            no.Text = "Anuluj";
+            no.Text = L.T("Anuluj");
             no.SetBounds(400, 288, 88, 28);
             no.DialogResult = DialogResult.Cancel;
             Controls.AddRange(new Control[] { info, list, address, code, ok, no });
@@ -103,7 +103,7 @@ namespace AgentXP
 
         void ShowFound(List<FoundServer> l, string problem, string connectedId)
         {
-            if (problem != null) { info.Text = "Nie można przeszukać sieci: " + problem; return; }
+            if (problem != null) { info.Text = L.F("Nie można przeszukać sieci: {0}", problem); return; }
             // Poprawiamy wiersze na miejscu, żeby nie zgubić zaznaczenia i wpisywanego kodu.
             for (int i = list.Items.Count - 1; i >= 0; i--)
             {
@@ -119,10 +119,10 @@ namespace AgentXP
                 it.Tag = f;
                 it.Text = f.Name;
                 it.SubItems[1].Text = f.Ep.Address.ToString();
-                it.SubItems[2].Text = f.Id == connectedId ? "połączony" : Saved(f.Id) != null ? "kod zapisany" : "potrzebny kod";
+                it.SubItems[2].Text = f.Id == connectedId ? L.T("połączony") : Saved(f.Id) != null ? L.T("kod zapisany") : L.T("potrzebny kod");
             }
-            info.Text = list.Items.Count == 0 ? "Nie widać żadnego serwera. Sprawdź, czy działa i czy jest odblokowany w zaporze."
-                : "Wybierz serwer i wpisz jego kod parowania:";
+            info.Text = list.Items.Count == 0 ? L.T("Nie widać żadnego serwera. Sprawdź, czy działa i czy jest odblokowany w zaporze.")
+                : L.T("Wybierz serwer i wpisz jego kod parowania:");
             if (list.Items.Count == 1 && list.SelectedItems.Count == 0 && address.Text == "" && code.Text == "") list.Items[0].Selected = true;
         }
 
@@ -135,7 +135,7 @@ namespace AgentXP
             {
                 if (list.SelectedItems.Count == 0)
                 {
-                    MessageBox.Show(this, "Zaznacz serwer na liście albo wpisz jego adres.", "AgentXP");
+                    MessageBox.Show(this, L.T("Zaznacz serwer na liście albo wpisz jego adres."), "AgentXP");
                     return;
                 }
                 FoundServer f = (FoundServer)list.SelectedItems[0].Tag;
@@ -143,7 +143,7 @@ namespace AgentXP
             }
             if (Proto.NormalizeCode(s.Code).Length != 12)
             {
-                MessageBox.Show(this, "Kod parowania ma 12 znaków, np. ABCD-EFGH-2345.\nZobaczysz go w oknie serwera na Windows 11.", "AgentXP");
+                MessageBox.Show(this, L.T("Kod parowania ma 12 znaków, np. ABCD-EFGH-2345.\nZobaczysz go w oknie serwera na Windows 11."), "AgentXP");
                 code.Focus();
                 return;
             }

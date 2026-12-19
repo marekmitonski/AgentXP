@@ -1,4 +1,4 @@
-// Okno klienta dla Windows XP / 7.
+// Okno klienta dla starego komputera (Windows 98 - 7).
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -16,7 +16,10 @@ namespace AgentXP
             App.FinishUpdate(args);
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            Application.Run(new ClientForm());
+            string lang = "";
+            foreach (KeyValuePair<string, string> kv in Ini.Load("klient.ini")) if (kv.Key == "jezyk") lang = kv.Value;
+            L.Init(lang);
+            Application.Run(new ClientForm(lang));
         }
     }
 
@@ -34,10 +37,14 @@ namespace AgentXP
         Form openDialog;
         string openDialogThread = "", connectedId = "", shownId = "";
         string offered = ""; // wersja, o którą już zapytano
+        readonly ComboBox language = new ComboBox();
+        string languageCode;
+        MsgHandler onExplained;
         bool online, loading = true;
 
-        public ClientForm()
+        public ClientForm(string lang)
         {
+            languageCode = lang;
             Text = "AgentXP " + App.Version;
             Font = new Font("Tahoma", 8.25f);
             AutoScaleMode = AutoScaleMode.Font;
@@ -65,8 +72,8 @@ namespace AgentXP
                 if (saved.Count > 0) Connect(saved[0]);
                 else
                 {
-                    panel.Notice("Witaj! Zrób trzy rzeczy:\n  1. Uruchom AgentXP-Serwer na komputerze z Windows 11.\n  2. Kliknij Serwery..., wybierz go z listy i wpisz kod parowania z jego okna.\n  3. Po lewej dodaj foldery, które agent ma widzieć.\n");
-                    SetStatus("Niepołączony", false);
+                    panel.Notice(L.T("Witaj! Zrób trzy rzeczy:\n  1. Uruchom AgentXP-Serwer na komputerze z Windows 11.\n  2. Kliknij Serwery..., wybierz go z listy i wpisz kod parowania z jego okna.\n  3. Po lewej dodaj foldery, które agent ma widzieć.\n"));
+                    SetStatus(L.T("Niepołączony"), false);
                     ChooseServer();
                 }
             };
@@ -100,31 +107,43 @@ namespace AgentXP
 
         void BuildTop()
         {
-            Place(servers, "Serwery...", 10, 8, 90, 25, TL);
+            Place(servers, L.T("Serwery..."), 10, 8, 90, 25, TL);
             servers.Click += delegate { ChooseServer(); };
-            Place(status, "", 110, 8, 760, 25, TL | AnchorStyles.Right);
+            Place(status, "", 110, 8, 630, 25, TL | AnchorStyles.Right);
             status.TextAlign = ContentAlignment.MiddleLeft;
-            Controls.AddRange(new Control[] { servers, status });
+            Place(language, "", 760, 9, 110, 21, AnchorStyles.Top | AnchorStyles.Right);
+            language.DropDownStyle = ComboBoxStyle.DropDownList;
+            language.Items.AddRange(L.Names);
+            language.SelectedIndex = L.Current;
+            language.SelectedIndexChanged += delegate
+            {
+                if (language.SelectedIndex == L.Current) return;
+                languageCode = L.Codes[language.SelectedIndex];
+                SaveSettings();
+                App.Restart();
+                Close();
+            };
+            Controls.AddRange(new Control[] { servers, status, language });
         }
 
         void BuildFolders(Panel p)
         {
-            p.Controls.Add(Lbl("Foldery dostępne dla agenta:", 10, 6));
+            p.Controls.Add(Lbl(L.T("Foldery dostępne dla agenta:"), 10, 6));
             Place(folders, "", 10, 24, 244, 122, TL | AnchorStyles.Bottom);
             folders.View = View.Details;
             folders.FullRowSelect = true;
             folders.HideSelection = false;
             folders.ShowItemToolTips = true;
-            folders.Columns.Add("Folder", 144);
-            folders.Columns.Add("Dostęp", 80);
-            Place(add, "Dodaj...", 10, 150, 74, 24, BL);
-            Place(remove, "Usuń", 88, 150, 60, 24, BL);
-            Place(toggle, "Zmień dostęp", 152, 150, 102, 24, BL);
+            folders.Columns.Add(L.T("Folder"), 144);
+            folders.Columns.Add(L.T("Dostęp"), 80);
+            Place(add, L.T("Dodaj..."), 10, 150, 74, 24, BL);
+            Place(remove, L.T("Usuń"), 88, 150, 60, 24, BL);
+            Place(toggle, L.T("Zmień dostęp"), 152, 150, 102, 24, BL);
             add.Click += delegate
             {
                 using (FolderBrowserDialog d = new FolderBrowserDialog())
                 {
-                    d.Description = "Wybierz folder, który agent ma widzieć:";
+                    d.Description = L.T("Wybierz folder, który agent ma widzieć:");
                     if (d.ShowDialog(this) == DialogResult.OK) AddShare(d.SelectedPath, true);
                 }
             };
@@ -138,16 +157,16 @@ namespace AgentXP
                 foreach (ListViewItem i in folders.SelectedItems) SetAccess(i, !((Share)i.Tag).Write);
                 SharesChanged();
             };
-            Label l = Lbl("Zgody na tym komputerze:", 10, 182);
+            Label l = Lbl(L.T("Zgody na tym komputerze:"), 10, 182);
             l.Anchor = BL;
             p.Controls.Add(l);
             Place(mode, "", 10, 200, 244, 21, BL);
             mode.DropDownStyle = ComboBoxStyle.DropDownList;
-            mode.Items.AddRange(new object[] { "Pytaj o każdą zmianę", "Pytaj o polecenia i usuwanie", "Nie pytaj o nic" });
+            mode.Items.AddRange(new object[] { L.T("Pytaj o każdą zmianę"), L.T("Pytaj o polecenia i usuwanie"), L.T("Nie pytaj o nic") });
             mode.SelectedIndexChanged += delegate
             {
                 if (!loading && mode.SelectedIndex == FileOps.AskNever && MessageBox.Show(this,
-                    "Agent będzie mógł bez pytania uruchamiać na tym komputerze dowolne polecenia, także poza udostępnionymi folderami.\n\nNa pewno?",
+                    L.T("Agent będzie mógł bez pytania uruchamiać na tym komputerze dowolne polecenia, także poza udostępnionymi folderami.\n\nNa pewno?"),
                     "AgentXP", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
                 {
                     mode.SelectedIndex = FileOps.AskDangerous;
@@ -164,7 +183,7 @@ namespace AgentXP
         static void SetAccess(ListViewItem i, bool write)
         {
             ((Share)i.Tag).Write = write;
-            i.SubItems[1].Text = write ? "zapis i odczyt" : "tylko odczyt";
+            i.SubItems[1].Text = write ? L.T("zapis i odczyt") : L.T("tylko odczyt");
         }
 
         void AddShare(string path, bool write)
@@ -217,10 +236,11 @@ namespace AgentXP
             if (loading) return;
             List<KeyValuePair<string, string>> l = new List<KeyValuePair<string, string>>();
             foreach (SavedServer s in saved) l.Add(new KeyValuePair<string, string>("serwer", s.ToString()));
+            l.Add(new KeyValuePair<string, string>("jezyk", languageCode));
             l.Add(new KeyValuePair<string, string>("zgody", mode.SelectedIndex.ToString()));
             foreach (Share s in core.Ops.Shares)
                 l.Add(new KeyValuePair<string, string>("folder", (s.Write ? "rw|" : "ro|") + s.Path));
-            try { Ini.Save("klient.ini", l); } catch (Exception e) { status.Text = "Nie zapisano ustawień: " + e.Message; }
+            try { Ini.Save("klient.ini", l); } catch (Exception e) { status.Text = L.F("Nie zapisano ustawień: {0}", e.Message); }
         }
 
         // ---------- połączenie ----------
@@ -262,7 +282,7 @@ namespace AgentXP
             status.Text = t;
             status.ForeColor = c ? Color.Green : Color.Firebrick;
             online = c;
-            panel.SetOnline(c, "Brak połączenia z serwerem");
+            panel.SetOnline(c);
             if (!c) CloseDialog(null);
         }
 
@@ -273,7 +293,7 @@ namespace AgentXP
             string id = m.Str("thread");
             if (m.Type == "stop") { core.Ops.EndTurn(id); CloseDialog(id); }
             if (m.Type == "chat" && folders.Items.Count == 0)
-                MessageBox.Show(this, "Nie udostępniono żadnego folderu, więc agent nie zobaczy plików na tym komputerze.\nFoldery dodasz po lewej stronie okna.", "AgentXP");
+                MessageBox.Show(this, L.T("Nie udostępniono żadnego folderu, więc agent nie zobaczy plików na tym komputerze.\nFoldery dodasz po lewej stronie okna."), "AgentXP");
             return core.Send(m);
         }
 
@@ -281,8 +301,37 @@ namespace AgentXP
         {
             if (m.Type == "hello") { Greeted(m); return; }
             if (m.Type == "update") { OfferUpdate(m.Str("version"), m.Bytes("data")); return; }
-            if (m.Type == "cancel" || m.Type == "done") CloseDialog(m.Str("thread"));
+            if (m.Type == "explained") { if (onExplained != null) onExplained(m); return; }
+            if (m.Type == "undo") { UndoChanges(m.Str("thread")); return; }
+            if (m.Type == "cancel" || m.Type == "done")
+            {
+                CloseDialog(m.Str("thread"));
+                SendUndoable(m.Str("thread"));
+            }
             panel.Receive(m);
+        }
+
+        void SendUndoable(string thread)
+        {
+            Journal j = core.Ops.LastChanges(thread);
+            core.Send(new Msg("undoable").Set("thread", thread).Set("n", j == null ? 0 : j.Changes.Count));
+        }
+
+        void UndoChanges(string thread)
+        {
+            Journal j = core.Ops.LastChanges(thread);
+            if (j == null) { SendUndoable(thread); return; }
+            if (MessageBox.Show(this, L.T("Cofnąć zmiany z ostatniej odpowiedzi agenta, która coś zmieniła?") + "\n\n" + j.Describe(15)
+                + (j.RanCommands ? "\n" + L.T("Agent uruchamiał też polecenia. Ich skutków nie da się cofnąć.") : ""),
+                "AgentXP", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+            System.Threading.Thread t = new System.Threading.Thread(delegate() // kopiowanie może potrwać
+            {
+                string report = core.Ops.Undo(thread, j);
+                core.Send(new Msg("undone").Set("thread", thread).Set("text", report));
+                SendUndoable(thread);
+            });
+            t.IsBackground = true;
+            t.Start();
         }
 
         /// Nową wersję przysyła serwer, ale o podmianie programu decyduje człowiek przy tym komputerze.
@@ -290,21 +339,21 @@ namespace AgentXP
         {
             if (offered == version || !App.Newer(version, App.Version)) return;
             offered = version;
-            if (MessageBox.Show(this, "Serwer ma nową wersję programu: " + version + " (tutaj jest " + App.Version + ").\n\nZainstalować teraz? Program uruchomi się ponownie.",
+            if (MessageBox.Show(this, L.F("Serwer ma nową wersję programu: {0} (tutaj jest {1}).\n\nZainstalować teraz? Program uruchomi się ponownie.", version, App.Version),
                 "AgentXP", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
             try
             {
                 string f = System.IO.Path.Combine(Ini.Dir, "AgentXP-Klient-nowy.exe");
                 System.IO.File.WriteAllBytes(f, data);
-                if (App.VersionOf(f) != version) throw new System.IO.IOException("przysłany plik jest uszkodzony.");
+                if (App.VersionOf(f) != version) throw new System.IO.IOException(L.T("przysłany plik jest uszkodzony."));
                 SaveSettings();
-                App.ReplaceAndRestart(f);
+                App.ReplaceAndRestart(f, OldWindows.Is9x);
                 System.IO.File.Delete(f);
                 Close();
             }
             catch (Exception e)
             {
-                MessageBox.Show(this, "Nie udało się zaktualizować programu: " + e.Message + "\n\nMożesz skopiować AgentXP-Klient.exe ręcznie.", "AgentXP");
+                MessageBox.Show(this, L.F("Nie udało się zaktualizować programu: {0}\n\nMożesz skopiować AgentXP-Klient.exe ręcznie.", e.Message), "AgentXP");
             }
         }
 
@@ -336,10 +385,10 @@ namespace AgentXP
             core.Send(new Msg("asking").Set("thread", turn.Thread)); // żeby było to widać także na Windows 11
             using (Form d = new Form())
             {
-                d.Text = "Agent prosi o zgodę" + (th == null ? "" : ": " + th.Title);
+                d.Text = L.T("Agent prosi o zgodę") + (th == null ? "" : ": " + th.Title);
                 d.Font = Font;
-                d.ClientSize = new Size(520, 250);
-                d.MinimumSize = new Size(440, 200);
+                d.ClientSize = new Size(520, 282);
+                d.MinimumSize = new Size(536, 300);
                 d.StartPosition = FormStartPosition.CenterParent;
                 d.MinimizeBox = d.MaximizeBox = false;
                 d.ShowInTaskbar = false;
@@ -348,22 +397,42 @@ namespace AgentXP
                 t.Multiline = true;
                 t.ReadOnly = true;
                 t.ScrollBars = ScrollBars.Vertical;
-                Place(t, text.Replace("\r\n", "\n").Replace("\n", "\r\n"), 10, 10, 500, 194, TL | BR);
+                Place(t, text.Replace("\r\n", "\n").Replace("\n", "\r\n"), 10, 10, 500, 118, TL | BR);
                 t.Select(0, 0);
+                Button explain = new Button();
+                TextBox why = new TextBox();
+                Place(explain, L.T("Wyjaśnij prostym językiem"), 10, 134, 190, 24, BL);
+                why.Multiline = true;
+                why.ReadOnly = true;
+                why.ScrollBars = ScrollBars.Vertical;
+                Place(why, "", 10, 162, 500, 76, BL | AnchorStyles.Right);
+                string id = Guid.NewGuid().ToString("N");
+                explain.Click += delegate
+                {
+                    explain.Enabled = false;
+                    why.Text = L.T("Pytam...");
+                    if (!core.Send(new Msg("explain").Set("id", id).Set("lang", L.EnglishName).Set("text", text))) why.Text = "";
+                };
+                onExplained = delegate(Msg m)
+                {
+                    if (m.Str("id") != id) return;
+                    why.Text = m.Str("text") == "" ? L.T("Nie udało się uzyskać wyjaśnienia.")
+                        : m.Str("text").Replace("\r\n", "\n").Replace("\n", "\r\n") + "\r\n\r\n" + L.T("(To ocena AI i może się mylić.)");
+                };
                 Button yes = new Button(), all = new Button(), no = new Button();
-                Place(yes, "Zezwól", 10, 214, 90, 26, BL);
+                Place(yes, L.T("Zezwól"), 10, 246, 90, 26, BL);
                 yes.DialogResult = DialogResult.Yes;
-                Place(all, "Zezwól na wszystkie zapisy w tej odpowiedzi", 106, 214, 260, 26, BL);
+                Place(all, L.T("Zezwól na wszystkie zapisy w tej odpowiedzi"), 106, 246, 300, 26, BL);
                 all.DialogResult = DialogResult.Retry;
                 all.Visible = kind == "write";
-                Place(no, "Odmów", 420, 214, 90, 26, BR);
+                Place(no, L.T("Odmów"), 420, 246, 90, 26, BR);
                 no.DialogResult = DialogResult.No;
-                d.Controls.AddRange(new Control[] { t, yes, all, no });
+                d.Controls.AddRange(new Control[] { t, explain, why, yes, all, no });
                 d.CancelButton = no; // celowo bez AcceptButton: Enter podczas pisania nie może wyrazić zgody
                 openDialog = d;
                 openDialogThread = turn.Thread;
                 DialogResult r;
-                try { r = d.ShowDialog(this); } finally { openDialog = null; }
+                try { r = d.ShowDialog(this); } finally { openDialog = null; onExplained = null; }
                 if (r == DialogResult.Retry) turn.WritesAllowed = true;
                 return !turn.Cancelled && (r == DialogResult.Yes || r == DialogResult.Retry);
             }

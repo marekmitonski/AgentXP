@@ -30,7 +30,19 @@ namespace AgentXP
         public bool Busy;
         public readonly List<Entry> Entries = new List<Entry>();
         public AgentRunner Runner;
+        public Question Question;       // na co czeka agent
+        public int Undo;                // ile zmian może cofnąć stary komputer
+        public string ForAgent = "";    // dopisek do następnej wiadomości
         internal DateTime Saved;
+    }
+
+    /// Pytanie agenta z gotowymi odpowiedziami. Odpowiedzieć można z dowolnego okna.
+    public class Question
+    {
+        public readonly string Id = Guid.NewGuid().ToString("N");
+        public List<string> Options;
+        public string Answer;
+        public readonly ManualResetEvent Done = new ManualResetEvent(false);
     }
 
     public class Book
@@ -46,6 +58,9 @@ namespace AgentXP
         readonly JavaScriptSerializer js = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
         Action<Msg> viewers = delegate { };
         ClientSession pc;
+        string notes = "";
+        public string Notes { get { lock (sync) return notes; } }
+        string NotesFile { get { return Path.Combine(dir, "instrukcje.txt"); } }
 
         public static string Root { get { return Path.Combine(Ini.Dir, "rozmowy"); } }
         public bool Online { get { return pc != null; } }
@@ -59,12 +74,13 @@ namespace AgentXP
             Directory.CreateDirectory(dir);
             foreach (var f in Directory.GetFiles(dir, "*.json"))
                 try { threads.Add(Load(f)); }
-                catch (Exception e) { server.Write("Nie wczytano rozmowy " + f + ": " + e.Message); }
+                catch (Exception e) { server.Write(L.F("Nie wczytano rozmowy {0}: {1}", f, e.Message)); }
+            if (File.Exists(NotesFile)) notes = File.ReadAllText(NotesFile, Encoding.UTF8);
             string old = server.Settings.TakeOldSession(name); // z wersji 1.0, która miała jedną rozmowę
             if (old != "")
             {
                 var t = Create();
-                t.Title = "Poprzednia rozmowa";
+                t.Title = L.T("Poprzednia rozmowa");
                 t.Session = old;
                 Save(t);
             }
@@ -104,7 +120,7 @@ namespace AgentXP
                 File.WriteAllText(tmp, json, new UTF8Encoding(false));
                 if (File.Exists(f)) File.Replace(tmp, f, null); else File.Move(tmp, f);
             }
-            catch (Exception e) { server.Write("Nie zapisano rozmowy: " + e.Message); }
+            catch (Exception e) { server.Write(L.F("Nie zapisano rozmowy: {0}", e.Message)); }
         }
 
         // ---------- obrazy ----------
@@ -152,7 +168,7 @@ namespace AgentXP
         /// Okno od razu dostaje listę wątków i modeli, a potem wszystkie zmiany.
         public void Attach(Action<Msg> viewer)
         {
-            lock (sync) { viewer(server.ModelsMsg()); viewer(ListMsg()); viewers += viewer; }
+            lock (sync) { viewer(server.ModelsMsg()); viewer(NotesMsg()); viewer(ListMsg()); viewers += viewer; }
         }
 
         public void Detach(Action<Msg> viewer) { lock (sync) viewers -= viewer; }
@@ -160,7 +176,12 @@ namespace AgentXP
 
         public void Connect(ClientSession s)
         {
-            lock (sync) { pc = s; if (threads.Count == 0) Create(); }
+            lock (sync)
+            {
+                pc = s;
+                if (threads.Count == 0) Create();
+                foreach (var t in threads) t.Undo = 0; // klient sam powie, co może cofnąć
+            }
             Attach(s.Post);
         }
 
@@ -176,12 +197,24 @@ namespace AgentXP
             foreach (var t in l) t.Runner.Stop();
         }
 
+        Msg NotesMsg() { return new Msg("notes").Set("text", notes); }
+
+        static Msg QuestionMsg(ChatThread t)
+        {
+            var q = t.Question;
+            var m = new Msg("question").Set("thread", t.Id).Set("n", q == null ? 0 : q.Options.Count);
+            if (q == null) return m;
+            m.Set("id", q.Id);
+            for (int i = 0; i < q.Options.Count; i++) m.Set("o" + i, q.Options[i]);
+            return m;
+        }
+
         Msg ListMsg()
         {
             var m = new Msg("threads").Set("n", threads.Count);
             int i = 0;
             foreach (var t in threads.OrderByDescending(x => x.Updated))
-                m.Set((i++).ToString(), new ThreadInfo { Id = t.Id, Title = t.Title, Model = t.Model, Busy = t.Busy,
+                m.Set((i++).ToString(), new ThreadInfo { Id = t.Id, Title = t.Title, Model = t.Model, Busy = t.Busy, Asks = t.Question != null, Undo = t.Undo,
                     Time = t.Updated.ToString(t.Updated.Date == DateTime.Today ? "HH:mm" : "dd.MM.yyyy") }.Pack().Pack());
             return m;
         }
@@ -226,17 +259,51 @@ namespace AgentXP
                     reply(new Msg("opened").Set("thread", e.Id));
                     return;
                 }
+                if (m.Type == "notes")
+                {
+                    string n = m.Str("text");
+                    notes = n.Length > ChatPanel.MaxNotes ? n.Substring(0, ChatPanel.MaxNotes) : n;
+                    try { File.WriteAllText(NotesFile, notes, Encoding.UTF8); }
+                    catch (IOException e) { server.Write(L.F("Nie zapisano instrukcji: {0}", e.Message)); }
+                    viewers(NotesMsg());
+                    return;
+                }
                 string id = m.Str("thread");
                 var t = threads.FirstOrDefault(x => x.Id == id);
                 if (t == null) return; // właśnie usunięty w drugim oknie
                 switch (m.Type)
                 {
-                    case "open": reply(HistoryMsg(t)); break;
+                    case "open": reply(HistoryMsg(t)); reply(QuestionMsg(t)); break;
+                    case "answer":
+                        if (t.Question == null || t.Question.Id != m.Str("id") || m.Str("text").Trim() == "") break; // ktoś był szybszy
+                        var a = new Entry { Kind = "user", Origin = origin, Author = AuthorOf(origin), Time = Now() };
+                        a.Text.Append(m.Str("text"));
+                        t.Entries.Add(a);
+                        Emit(t, a, m.Str("text"), true);
+                        t.Question.Answer = m.Str("text");
+                        EndQuestion(t);
+                        break;
+                    case "undo": // cofa stary komputer, bo tam są pliki i tam pada pytanie o zgodę
+                        if (t.Busy || pc == null || t.Undo == 0) break;
+                        if (origin == ChatPanel.FromServer) Add(t, "info", L.F("Czekam na potwierdzenie cofnięcia na komputerze {0}...", Name) + "\n");
+                        pc.Post(new Msg("undo").Set("thread", t.Id));
+                        break;
+                    case "undoable":
+                        if (origin != ChatPanel.FromPc) break;
+                        t.Undo = (int)m.Num("n");
+                        viewers(ListMsg());
+                        break;
+                    case "undone":
+                        if (origin != ChatPanel.FromPc) break;
+                        Add(t, "info", "\n" + L.T("Cofnięto zmiany agenta:") + "\n" + m.Str("text"));
+                        t.ForAgent = "[Użytkownik cofnął twoje zmiany z poprzedniej odpowiedzi:\n" + Shorten(m.Str("text"), 3000) + "]\n";
+                        Save(t);
+                        break;
                     case "image": reply(ImageMsg(t, m.Str("file"))); break;
                     case "chat": Chat(t, m, origin, reply); break;
                     case "stop": toStop = t.Runner; break;
                     case "asking":
-                        if (t.Busy) Add(t, "info", "  Czekam na zgodę na komputerze " + Name + "...\n");
+                        if (t.Busy) Add(t, "info", "  " + L.F("Czekam na zgodę na komputerze {0}...", Name) + "\n");
                         break;
                     case "rename":
                         t.Title = Shorten(m.Str("title"), 100);
@@ -258,13 +325,45 @@ namespace AgentXP
                             File.Delete(FileOf(t));
                             if (Directory.Exists(ImageDir(t))) Directory.Delete(ImageDir(t), true);
                         }
-                        catch (IOException e) { server.Write("Nie usunięto pliku rozmowy: " + e.Message); }
+                        catch (IOException e) { server.Write(L.F("Nie usunięto pliku rozmowy: {0}", e.Message)); }
                         if (threads.Count == 0) Create();
                         viewers(ListMsg());
                         break;
                 }
             }
             if (toStop != null) toStop.Stop(); // poza blokadą, bo czeka na zamknięcie procesu
+        }
+
+        static string AuthorOf(string origin, string name) { return origin == ChatPanel.FromPc ? name : Environment.MachineName; }
+        string AuthorOf(string origin) { return AuthorOf(origin, Name); }
+
+        void EndQuestion(ChatThread t)
+        {
+            var q = t.Question;
+            if (q == null) return;
+            t.Question = null;
+            q.Done.Set();
+            viewers(QuestionMsg(t));
+            viewers(ListMsg());
+        }
+
+        public void CancelQuestion(ChatThread t) { lock (sync) EndQuestion(t); }
+
+        /// Pokazuje pytanie w obu oknach i czeka. Zwraca null, gdy nikt nie odpowiedział.
+        public string Ask(ChatThread t, string text, List<string> options)
+        {
+            var q = new Question { Options = options };
+            lock (sync)
+            {
+                EndQuestion(t); // poprzednie, gdyby agent zadał dwa naraz
+                t.Question = q;
+                Add(t, "ask", "\n" + text.Trim() + "\n");
+                viewers(QuestionMsg(t));
+                viewers(ListMsg());
+            }
+            q.Done.WaitOne(TimeSpan.FromMinutes(40));
+            lock (sync) if (t.Question == q) EndQuestion(t);
+            return q.Answer;
         }
 
         static string Shorten(string s, int max)
@@ -278,12 +377,12 @@ namespace AgentXP
             string text = m.Str("text");
             var s = pc;
             if (text.Trim() == "" && m.Num("imgs") == 0) return;
-            var e = new Entry { Kind = "user", Origin = origin, Author = origin == ChatPanel.FromPc ? Name : Environment.MachineName, Time = Now() };
+            var e = new Entry { Kind = "user", Origin = origin, Author = AuthorOf(origin), Time = Now() };
             e.Text.Append(text);
-            string why = s == null ? "stary komputer jest rozłączony." : t.Busy ? "agent odpowiada już na inną wiadomość w tej rozmowie." : "";
+            string why = s == null ? L.T("stary komputer jest rozłączony.") : t.Busy ? L.T("agent odpowiada już na inną wiadomość w tej rozmowie.") : "";
             if (why == "")
                 try { SaveImages(t, e, m); }
-                catch (Exception x) { why = "nie udało się zapisać obrazu (" + x.Message + ")"; }
+                catch (Exception x) { why = L.F("nie udało się zapisać obrazu ({0})", x.Message); }
             if (why != "")
             {
                 var no = new Msg("rejected").Set("thread", t.Id).Set("text", text).Set("why", why).Set("imgs", Math.Min(m.Num("imgs"), Pictures.MaxCount));
@@ -293,22 +392,25 @@ namespace AgentXP
             }
             t.Busy = true;
             t.Updated = DateTime.Now;
-            if (t.Title == "") t.Title = text.Trim() == "" ? "Obraz" : Shorten(text, 50);
+            if (t.Title == "") t.Title = text.Trim() == "" ? L.T("Obraz") : Shorten(text, 50);
+            string forAgent = t.ForAgent;
+            t.ForAgent = "";
             t.Runner.Prepare(s);
             viewers(ListMsg()); // "pracuje" musi dojść przed pierwszym pytaniem o zgodę
             t.Entries.Add(e);
             viewers(AddThumbs(t, e, e.ToMsg("text", text, true), true).Set("thread", t.Id));
             var files = e.Images.Select(f => Path.Combine(ImageDir(t), f)).ToList();
             Save(t);
-            server.Write(Name + " [" + t.Title + "] " + (origin == ChatPanel.FromPc ? "stary komputer" : "Windows 11") + " pisze: " + Shorten(text, 200) + (files.Count == 0 ? "" : " [obrazy: " + files.Count + "]"));
+            server.Write(Name + " [" + t.Title + "] " + (origin == ChatPanel.FromPc ? L.T("stary komputer") : "Windows 11") + ": " + Shorten(text, 200) + (files.Count == 0 ? "" : " [+" + files.Count + " " + L.T("obraz") + "]"));
             new Thread(() =>
             {
-                try { t.Runner.Run(text, origin, files); }
-                catch (Exception x) { Append(t, "error", "Błąd serwera: " + x.Message + "\n"); server.Write("Błąd: " + x); }
+                try { t.Runner.Run(forAgent + text, origin, files); }
+                catch (Exception x) { Append(t, "error", L.F("Błąd serwera: {0}", x.Message) + "\n"); server.Write(L.F("Błąd serwera: {0}", x)); }
                 finally
                 {
                     lock (sync)
                     {
+                        EndQuestion(t);
                         t.Busy = false;
                         t.Updated = DateTime.Now;
                         Save(t);

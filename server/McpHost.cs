@@ -140,7 +140,9 @@ namespace AgentXP
             foreach (var p in ps)
             {
                 var a = p.TrimStart('*').Split(new[] { '|' }, 3);
-                props[a[0]] = new Obj { { "type", a[1] }, { "description", a[2] } };
+                var prop = new Obj { { "type", a[1] }, { "description", a[2] } };
+                if (a[1] == "array") prop["items"] = new Obj { { "type", "string" } };
+                props[a[0]] = prop;
                 if (p[0] == '*') req.Add(a[0]);
             }
             return new Obj { { "name", name }, { "description", desc },
@@ -166,6 +168,8 @@ namespace AgentXP
             Tool("copy_path", "Copy a file or folder within the old computer.", P, "*to|string|Full path of the copy"),
             Tool("run_command", "Run a cmd.exe command on the OLD computer and return its output. The user is normally asked for consent. Commands must exist on that Windows version.",
                 "*command|string|Command line", "cwd|string|Working folder (full path in a shared folder)", "timeout|integer|Seconds, default 120, max 1800"),
+            Tool("ask_user", "Ask the user a question and wait for the answer. They see one button per option and can also type their own answer. Use it when you need a decision.",
+                "*question|string|The question, in the user's language", "*options|array|2 to 6 short ready answers"),
             Tool("copy_to_workspace", "Copy a file or a whole folder from the old computer into your workspace on the new computer, so the built-in tools can work on it.",
                 P, "local|string|Destination relative to the workspace; default is the same name"),
             Tool("copy_from_workspace", "Copy a file or a whole folder from your workspace to the old computer. Overwrites existing files.",
@@ -190,14 +194,30 @@ namespace AgentXP
             string path = S(a, "path");
             string shown = name == "run_command" ? S(a, "command") : name == "copy_from_workspace" ? S(a, "local") + " -> " + path
                 : S(a, "to") != "" ? path + " -> " + S(a, "to") : path;
+            if (name == "ask_user")
+                try
+                {
+                    object o;
+                    var options = a.TryGetValue("options", out o) && o is object[]
+                        ? ((object[])o).Where(x => x != null).Select(x => x.ToString().Trim()).Where(x => x != "").Distinct().Take(8).ToList() : new List<string>();
+                    if (options.Count == 0 || S(a, "question").Trim() == "") throw new IOException("question and options are required.");
+                    return new Obj { { "content", new object[] { Text(agent.AskUser(S(a, "question"), options)) } } };
+                }
+                catch (Exception e) { return new Obj { { "content", new object[] { Text("Error: " + e.Message) } }, { "isError", true } }; }
             string label;
             if (!Labels.TryGetValue(name, out label)) label = name;
+            label = L.T(label);
+            label = L.T(label);
+            label = L.T(label);
+            label = L.T(label);
+            label = L.T(label);
+            label = L.T(label);
             agent.Say("info", "  " + label + (shown == "" ? "" : ": " + shown) + "\n");
             pc.Server.Write(pc.Name + " " + label + ": " + shown);
             try { return new Obj { { "content", new object[] { Do(name, a, path) } } }; }
             catch (Exception e)
             {
-                pc.Server.Write("   nie udało się: " + e.Message);
+                pc.Server.Write("   " + L.F("nie udało się: {0}", e.Message));
                 return new Obj { { "content", new object[] { Text("Error: " + e.Message) } }, { "isError", true } };
             }
         }
@@ -339,7 +359,7 @@ namespace AgentXP
                 if (t.Contains("\n") && !t.Contains("\r\n")) nl = "\n";
             }
             byte[] data = TextCodec.Encode(content.Replace("\r\n", "\n").Replace("\n", nl), e);
-            Store(path, new MemoryStream(data), "Nowa treść:\n" + Preview(content));
+            Store(path, new MemoryStream(data), L.T("Nowa treść:") + "\n" + Preview(content));
             return Text("Saved " + data.Length + " bytes as " + e.WebName + ".");
         }
 
@@ -358,7 +378,7 @@ namespace AgentXP
             if (n > 1 && !every) throw new IOException("old_text occurs " + n + " times. Add more context or set replace_all.");
             t = t.Replace(find, put);
             if (raw.Contains("\r\n")) t = t.Replace("\n", "\r\n");
-            Store(path, new MemoryStream(TextCodec.Encode(t, e)), "Było:\n" + Preview(find) + "\n\nBędzie:\n" + Preview(put));
+            Store(path, new MemoryStream(TextCodec.Encode(t, e)), L.T("Było:") + "\n" + Preview(find) + "\n\n" + L.T("Będzie:") + "\n" + Preview(put));
             return Text("Replaced " + n + " occurrence(s).");
         }
 
@@ -405,7 +425,7 @@ namespace AgentXP
         Obj Upload(string local, string path)
         {
             string src = Local(local);
-            string from = "Plik z Windows 11: " + local;
+            string from = L.F("Plik z Windows 11: {0}", local);
             if (File.Exists(src))
             {
                 using (var f = File.OpenRead(src)) Store(path, f, from);

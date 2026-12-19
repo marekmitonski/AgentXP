@@ -85,20 +85,7 @@ namespace AgentXP
             StringBuilder sb = new StringBuilder();
             foreach (Share s in Ops.Shares) sb.Append(s.Write ? "rw|" : "ro|").Append(s.Path).Append('\n');
             return new Msg(type).Set("proto", Proto.Version).Set("app", App.Version).Set("name", Environment.MachineName).Set("user", Environment.UserName)
-                .Set("os", OsName()).Set("ansi", FileOps.Ansi).Set("oem", FileOps.Oem).Set("shares", sb.ToString());
-        }
-
-        static string OsName()
-        {
-            OperatingSystem o = Environment.OSVersion;
-            string n = "Windows";
-            int v = o.Version.Major * 10 + o.Version.Minor;
-            if (v == 50) n = "Windows 2000";
-            else if (v == 51) n = "Windows XP";
-            else if (v == 52) n = "Windows XP x64 / Server 2003";
-            else if (v == 60) n = "Windows Vista";
-            else if (v == 61) n = "Windows 7";
-            return n + " (" + o.VersionString + ")";
+                .Set("os", OldWindows.Name()).Set("ansi", FileOps.Ansi).Set("oem", FileOps.Oem).Set("shares", sb.ToString());
         }
 
         void Status(int me, string t, bool c) { if (me == run && OnStatus != null) OnStatus(t, c); }
@@ -112,7 +99,7 @@ namespace AgentXP
                 List<IPEndPoint> targets = new List<IPEndPoint>();
                 try
                 {
-                    Status(me, "Łączenie" + (name == "" ? "" : " z " + name) + "...", false);
+                    Status(me, name == "" ? L.T("Łączenie...") : L.F("Łączenie z {0}...", name), false);
                     // Najpierw pytamy sieć, bo adres znanego serwera mógł się zmienić.
                     if (id != "" || address == "")
                         foreach (FoundServer f in Discover(id, 2000))
@@ -130,7 +117,7 @@ namespace AgentXP
                     problem = Session(me, ep, psk);
                 }
                 if (me != run) return;
-                Status(me, (problem ?? "Rozłączono.") + (problem == BadCode ? " Kliknij Serwery... i wpisz go jeszcze raz." : " Ponawiam..."), false);
+                Status(me, L.T(problem ?? "Rozłączono.") + " " + (problem == BadCode ? L.T("Kliknij Serwery... i wpisz go jeszcze raz.") : L.T("Ponawiam...")), false);
                 wake.WaitOne(problem == BadCode || problem == NeedsUpdate ? 30000 : 5000, false);
             }
         }
@@ -147,7 +134,7 @@ namespace AgentXP
             try
             {
                 IAsyncResult ar = tcp.BeginConnect(ep.Address, ep.Port, null, null);
-                if (!ar.AsyncWaitHandle.WaitOne(5000, false)) return "Brak odpowiedzi z " + ep.Address + " (zapora?).";
+                if (!ar.AsyncWaitHandle.WaitOne(5000, false)) return L.F("Brak odpowiedzi z {0} (zapora?).", ep.Address);
                 tcp.EndConnect(ar);
                 c = Proto.Handshake(tcp, psk, false);
                 greeted = true;
@@ -170,7 +157,7 @@ namespace AgentXP
                 c.SetReadTimeout(Proto.ReadTimeoutMs);
                 if (me != run) return null;
                 ch = c;
-                Status(me, "Połączono z " + hello.Str("name"), true);
+                Status(me, L.F("Połączono z {0}", hello.Str("name")), true);
                 if (OnMessage != null) OnMessage(hello);
                 while (me == run)
                 {

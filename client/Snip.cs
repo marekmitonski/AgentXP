@@ -17,9 +17,10 @@ namespace AgentXP
         /// Na chwilę ukrywa okno programu, żeby nie zasłaniało ekranu. Zwraca null, gdy użytkownik zrezygnował.
         public static Bitmap Take(Form owner)
         {
+            bool hide = OldWindows.Is9x; // przezroczystość okien jest dopiero od Windows 2000
             double opacity = owner.Opacity;
             Rectangle r = SystemInformation.VirtualScreen; // wszystkie monitory
-            owner.Opacity = 0;
+            if (hide) owner.Hide(); else owner.Opacity = 0;
             try
             {
                 Application.DoEvents();
@@ -31,7 +32,7 @@ namespace AgentXP
                         return s.ShowDialog() == DialogResult.OK ? shot.Clone(s.sel, PixelFormat.Format24bppRgb) : null;
                 }
             }
-            finally { owner.Opacity = opacity; owner.Activate(); }
+            finally { if (hide) owner.Show(); else owner.Opacity = opacity; owner.Activate(); }
         }
 
         Snip(Bitmap shot, Rectangle area)
@@ -45,9 +46,9 @@ namespace AgentXP
                 g.DrawImage(shot, new Rectangle(Point.Empty, shot.Size));
                 g.FillRectangle(b, 0, 0, dim.Width, dim.Height);
                 Rectangle p = Screen.PrimaryScreen.Bounds;
-                g.DrawString("Zaznacz myszą fragment ekranu. Esc = rezygnacja.", f, Brushes.White, p.X - area.X + 20, p.Y - area.Y + 20);
+                g.DrawString(L.T("Zaznacz myszą fragment ekranu. Esc = rezygnacja."), f, Brushes.White, p.X - area.X + 20, p.Y - area.Y + 20);
             }
-            Text = "Wycinek";
+            Text = L.T("Wycinek");
             FormBorderStyle = FormBorderStyle.None;
             StartPosition = FormStartPosition.Manual;
             AutoScaleMode = AutoScaleMode.None;

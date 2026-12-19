@@ -122,7 +122,7 @@ namespace AgentXP
             using (PictureBox p = new PictureBox())
             {
                 Rectangle area = Screen.FromControl(owner).WorkingArea;
-                f.Text = "Obraz (Esc zamyka)";
+                f.Text = L.T("Obraz (Esc zamyka)");
                 f.ClientSize = new Size(Math.Max(200, Math.Min(i.Width, area.Width - 60)), Math.Max(120, Math.Min(i.Height, area.Height - 80)));
                 f.StartPosition = FormStartPosition.CenterParent;
                 f.ShowInTaskbar = f.MinimizeBox = false;

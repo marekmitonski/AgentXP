@@ -14,11 +14,13 @@ namespace AgentXP
     public class ThreadInfo
     {
         public string Id, Title, Model, Time;
-        public bool Busy;
+        public bool Busy, Asks;   // Asks: agent czeka na odpowiedź
+        public int Undo;          // ile zmian można cofnąć
 
         public Msg Pack()
         {
-            return new Msg("t").Set("id", Id).Set("title", Title).Set("model", Model).Set("time", Time).Set("busy", Busy ? 1 : 0);
+            return new Msg("t").Set("id", Id).Set("title", Title).Set("model", Model).Set("time", Time).Set("busy", Busy ? 1 : 0)
+                .Set("asks", Asks ? 1 : 0).Set("undo", Undo);
         }
 
         public static ThreadInfo Unpack(Msg m)
@@ -26,6 +28,8 @@ namespace AgentXP
             ThreadInfo t = new ThreadInfo();
             t.Id = m.Str("id"); t.Title = m.Str("title"); t.Model = m.Str("model"); t.Time = m.Str("time");
             t.Busy = m.Num("busy") == 1;
+            t.Asks = m.Num("asks") == 1;
+            t.Undo = (int)m.Num("undo");
             return t;
         }
     }
@@ -54,7 +58,10 @@ namespace AgentXP
         readonly FlowLayoutPanel strip = new FlowLayoutPanel(); // obrazy czekające na wysłanie
         readonly Button snip = new Button();
         readonly ToolTip tip = new ToolTip();
-        readonly Label hint = new Label();
+        readonly Button notes = new Button(), undo = new Button();
+        readonly FlowLayoutPanel answers = new FlowLayoutPanel(); // gotowe odpowiedzi na pytanie agenta
+        Msg question;                                             // pytanie w bieżącym wątku albo null
+        string notesText = "";
         readonly Button fresh = new Button(), rename = new Button(), remove = new Button(), send = new Button(), stop = new Button();
         readonly Font bold;
 
@@ -63,7 +70,6 @@ namespace AgentXP
         readonly Dictionary<string, bool> unread = new Dictionary<string, bool>();
         readonly Dictionary<string, List<byte[]>> pictures = new Dictionary<string, List<byte[]>>(); // niewysłane, osobno dla wątków
         readonly List<KeyValuePair<int, string>> shown = new List<KeyValuePair<int, string>>();       // miniatury: pozycja w tekście i plik
-        bool stripShown;
         readonly Dictionary<string, string> drafts = new Dictionary<string, string>();
         string current = "", lastKind = "", speaker; // speaker: kto ma już nagłówek po ostatniej wiadomości
         bool online, updating, atLineStart = true;
@@ -92,7 +98,7 @@ namespace AgentXP
             Extra.Size = new Size(260, extraHeight);
 
             Label l = new Label();
-            l.Text = "Rozmowy:"; l.AutoSize = true; l.Location = new Point(10, 6);
+            l.Text = L.T("Rozmowy:"); l.AutoSize = true; l.Location = new Point(10, 4);
             left.Controls.Add(l);
             int bottom = 520 - extraHeight;
             Place(list, "", 10, 26, 244, bottom - 26 - 34, TL | BR);
@@ -103,15 +109,15 @@ namespace AgentXP
             list.ShowItemToolTips = true;
             list.HeaderStyle = ColumnHeaderStyle.None;
             list.Columns.Add("Rozmowa", 148);
-            list.Columns.Add("Stan", 74);
+            list.Columns.Add(L.T("Stan"), 74);
             list.SelectedIndexChanged += delegate
             {
                 if (!updating && list.SelectedItems.Count > 0) Open((string)list.SelectedItems[0].Tag);
             };
             list.DoubleClick += delegate { Rename(); };
-            Place(fresh, "Nowa", 10, bottom - 30, 70, 25, BL);
-            Place(rename, "Zmień nazwę", 84, bottom - 30, 104, 25, BL);
-            Place(remove, "Usuń", 192, bottom - 30, 62, 25, BL);
+            Place(fresh, L.T("Nowa"), 10, bottom - 30, 70, 25, BL);
+            Place(rename, L.T("Zmień nazwę"), 84, bottom - 30, 104, 25, BL);
+            Place(remove, L.T("Usuń"), 192, bottom - 30, 62, 25, BL);
             fresh.Click += delegate { Send(new Msg("new")); input.Focus(); };
             rename.Click += delegate { Rename(); };
             remove.Click += delegate { Remove(); };
@@ -122,15 +128,19 @@ namespace AgentXP
             l = new Label();
             l.Text = "Model:"; l.AutoSize = true; l.Location = new Point(8, 6);
             right.Controls.Add(l);
-            Place(model, "", 56, 2, 330, 23, TL);
+            Place(model, "", 56, 2, 270, 23, TL | AnchorStyles.Right);
             model.DropDownStyle = ComboBoxStyle.DropDownList;
             model.SelectedIndexChanged += delegate
             {
                 ModelItem i = model.SelectedItem as ModelItem;
                 if (!updating && i != null && current != "") Send(Cmd("model").Set("model", i.Id));
             };
-            Place(hint, "", 394, 6, 196, 18, TL | AnchorStyles.Right);
-            hint.ForeColor = Color.Gray;
+            Place(notes, L.T("Instrukcje..."), 334, 1, 110, 25, TR);
+            tip.SetToolTip(notes, L.T("Stałe wskazówki, które agent zna w każdej rozmowie z tym komputerem"));
+            notes.Click += delegate { EditNotes(); };
+            Place(undo, L.T("Cofnij zmiany"), 450, 1, 140, 25, TR);
+            tip.SetToolTip(undo, L.T("Przywraca pliki sprzed ostatniej odpowiedzi agenta w tej rozmowie"));
+            undo.Click += delegate { Send(Cmd("undo")); };
             Place(chat, "", 8, 30, 582, 390, TL | BR);
             chat.ReadOnly = true;
             chat.BackColor = Color.White;
@@ -166,10 +176,14 @@ namespace AgentXP
             Place(strip, "", 8, 428 - StripHeight, 582, StripHeight, BL | AnchorStyles.Right);
             strip.WrapContents = false;
             strip.Visible = false;
+            answers.SetBounds(8, 428 - AnswersHeight, 582, AnswersHeight);
+            answers.Anchor = BL | AnchorStyles.Right;
+            answers.AutoScroll = true;
+            answers.Visible = false;
             bool canSnip = origin == FromPc;
-            Place(snip, "Wycinek", 498, 460, 92, 24, BR);
+            Place(snip, L.T("Wycinek"), 498, 460, 92, 24, BR);
             snip.Visible = canSnip;
-            tip.SetToolTip(snip, "Zaznacz fragment ekranu i dołącz go do wiadomości");
+            tip.SetToolTip(snip, L.T("Zaznacz fragment ekranu i dołącz go do wiadomości"));
             snip.Click += delegate
             {
                 if (TakeSnip == null || current == "") return;
@@ -177,11 +191,11 @@ namespace AgentXP
                 using (Image i = TakeSnip()) if (i != null) AddPicture(thread, Pictures.Prepare(i));
                 input.Focus();
             };
-            Place(send, "Wyślij", 498, 428, 92, canSnip ? 30 : 48, BR);
+            Place(send, L.T("Wyślij"), 498, 428, 92, canSnip ? 30 : 48, BR);
             send.Click += delegate { SendChat(); };
             Place(stop, "Stop", 498, canSnip ? 486 : 482, 92, canSnip ? 24 : 28, BR);
             stop.Click += delegate { Send(Cmd("stop")); };
-            right.Controls.AddRange(new Control[] { model, hint, chat, strip, input, send, snip, stop });
+            right.Controls.AddRange(new Control[] { model, notes, undo, chat, strip, answers, input, send, snip, stop });
 
             left.Dock = DockStyle.Left;
             right.Dock = DockStyle.Fill;
@@ -216,6 +230,7 @@ namespace AgentXP
             loaded = waiting = false;
             threads.Clear();
             unread.Clear();
+            question = null;
             ClearChat();
             ShowStrip();
             ShowThreads();
@@ -225,10 +240,9 @@ namespace AgentXP
         /// Po ponownym połączeniu trzeba pobrać treść rozmowy jeszcze raz.
         public void Reconnected() { loaded = waiting = false; }
 
-        public void SetOnline(bool on, string why)
+        public void SetOnline(bool on)
         {
             online = on;
-            hint.Text = on ? "" : why;
             UpdateButtons();
         }
 
@@ -239,7 +253,10 @@ namespace AgentXP
         {
             ThreadInfo t = Find(current);
             bool busy = t != null && t.Busy;
-            send.Enabled = online && t != null && !busy;
+            send.Enabled = online && t != null && (!busy || question != null);
+            send.Text = question != null ? L.T("Odpowiedz") : L.T("Wyślij");
+            undo.Enabled = online && t != null && !busy && t.Undo > 0;
+            notes.Enabled = online || me == FromServer && threads.Count > 0;
             stop.Enabled = online && busy;
             snip.Enabled = t != null;
             bool can = online || me == FromServer; // rozmowy są na serwerze
@@ -265,6 +282,7 @@ namespace AgentXP
                 input.Text = drafts.TryGetValue(id, out d) ? d : "";
                 input.SelectionStart = input.TextLength;
                 current = id;
+                question = null; // jeśli agent o coś pyta, serwer przyśle to razem z historią
                 ClearChat();
             }
             ShowStrip();
@@ -306,7 +324,7 @@ namespace AgentXP
                 case "history":
                     if (id != current) break;
                     ClearChat();
-                    if (m.Num("cut") == 1) Append("info", "(początek rozmowy pominięto)\n");
+                    if (m.Num("cut") == 1) Append("info", L.T("(początek rozmowy pominięto)") + "\n");
                     SendMessage(chat.Handle, 0x0B, IntPtr.Zero, IntPtr.Zero); // WM_SETREDRAW
                     for (int i = 0; i < m.Num("n"); i++) Entry(Msg.Unpack(m.Bytes(i.ToString())));
                     SendMessage(chat.Handle, 0x0B, (IntPtr)1, IntPtr.Zero);
@@ -322,14 +340,25 @@ namespace AgentXP
                     if (id != current) { unread[id] = true; ShowThreads(); }
                     if (AnswerReady != null) AnswerReady();
                     break;
+                case "notes": notesText = m.Str("text"); break;
+                case "question":
+                    if (id == current)
+                    {
+                        question = m.Num("n") > 0 ? m : null;
+                        ShowStrip();
+                        ScrollDown();
+                        UpdateButtons();
+                    }
+                    if (m.Num("n") > 0 && AnswerReady != null) AnswerReady();
+                    break;
                 case "image":
-                    if (m.Bytes("data").Length == 0) MessageBox.Show(this, "Tego obrazu nie ma już na serwerze.", "AgentXP");
+                    if (m.Bytes("data").Length == 0) MessageBox.Show(this, L.T("Tego obrazu nie ma już na serwerze."), "AgentXP");
                     else Pictures.Show(this, m.Bytes("data"));
                     break;
                 case "rejected": // w tej samej chwili ktoś napisał z drugiego komputera
                     if (id == current && input.Text == "") input.Text = m.Str("text"); else drafts[id] = m.Str("text");
                     for (int i = 0; i < m.Num("imgs"); i++) AddPicture(id, m.Bytes("img" + i));
-                    if (id == current) Append("info", "Nie wysłano: " + m.Str("why") + "\n");
+                    if (id == current) Append("info", L.F("Nie wysłano: {0}", m.Str("why")) + "\n");
                     break;
             }
         }
@@ -345,8 +374,8 @@ namespace AgentXP
                 if (i == list.Items.Count) list.Items.Add(new ListViewItem(new string[] { "", "" }));
                 ListViewItem it = list.Items[i];
                 bool news = unread.ContainsKey(t.Id);
-                string state = t.Busy ? "pracuje..." : news ? "odpowiedź" : t.Time;
-                string title = t.Title == "" ? "Nowa rozmowa" : t.Title;
+                string state = t.Asks ? L.T("pyta") : t.Busy ? L.T("pracuje...") : news ? L.T("odpowiedź") : t.Time;
+                string title = t.Title == "" ? L.T("Nowa rozmowa") : t.Title;
                 if (it.Text != title) it.Text = it.ToolTipText = title;
                 if (it.SubItems[1].Text != state) it.SubItems[1].Text = state;
                 Font f = news ? bold : Font;
@@ -372,7 +401,7 @@ namespace AgentXP
             {
                 sel = new ModelItem();
                 sel.Id = want;
-                sel.Label = want == "" ? "Domyślny" : want;
+                sel.Label = want == "" ? L.T("Domyślny") : want;
                 l.Insert(0, sel);
             }
             bool same = model.Items.Count == l.Count;
@@ -393,6 +422,7 @@ namespace AgentXP
         {
             string t = input.Text.Trim();
             ThreadInfo th = Find(current);
+            if (question != null && online) { if (t != "") Answer(t); return; }
             List<byte[]> pics = PicturesOf(current);
             if (t == "" && pics.Count == 0 || th == null || th.Busy || !online) return;
             Msg m = Cmd("chat").Set("text", t.Replace("\r\n", "\n")).Set("imgs", pics.Count);
@@ -404,7 +434,46 @@ namespace AgentXP
             ShowStrip();
         }
 
+        void Answer(string text)
+        {
+            if (question == null || !Send(Cmd("answer").Set("id", question.Str("id")).Set("text", text.Replace("\r\n", "\n")))) return;
+            input.Clear();
+            drafts.Remove(current);
+        }
+
+        void EditNotes()
+        {
+            using (Form d = new Form())
+            {
+                d.Text = L.T("Stałe instrukcje dla agenta");
+                d.Font = Font;
+                d.ClientSize = new Size(480, 300);
+                d.MinimumSize = new Size(360, 240);
+                d.MinimizeBox = d.MaximizeBox = d.ShowInTaskbar = false;
+                d.StartPosition = FormStartPosition.CenterParent;
+                Label l = new Label();
+                Place(l, L.T("Agent zna je w każdej rozmowie z tym komputerem, np. gdzie są faktury i czego nie ruszać:"), 10, 8, 460, 32, TL | AnchorStyles.Right);
+                TextBox b = new TextBox();
+                b.Multiline = b.AcceptsReturn = true;
+                b.ScrollBars = ScrollBars.Vertical;
+                b.MaxLength = MaxNotes;
+                Place(b, notesText.Replace("\n", "\r\n"), 10, 42, 460, 216, TL | BR);
+                b.Select(0, 0);
+                Button ok = new Button(), no = new Button();
+                Place(ok, L.T("Zapisz"), 284, 266, 90, 26, BR);
+                Place(no, L.T("Anuluj"), 380, 266, 90, 26, BR);
+                ok.DialogResult = DialogResult.OK;
+                no.DialogResult = DialogResult.Cancel;
+                d.Controls.AddRange(new Control[] { b, l, ok, no });
+                d.CancelButton = no;
+                if (d.ShowDialog(this) == DialogResult.OK) Send(new Msg("notes").Set("text", b.Text.Replace("\r\n", "\n").Trim()));
+            }
+        }
+
         // ---------- obrazy ----------
+
+        public const int MaxNotes = 4000;
+        const int AnswersHeight = 66;
 
         const int StripHeight = 70;
 
@@ -419,7 +488,7 @@ namespace AgentXP
             List<byte[]> l = PicturesOf(thread);
             if (l.Count >= Pictures.MaxCount)
             {
-                MessageBox.Show(this, "W jednej wiadomości mogą być najwyżej " + Pictures.MaxCount + " obrazy.", "AgentXP");
+                MessageBox.Show(this, L.F("Najwięcej obrazów w jednej wiadomości: {0}.", Pictures.MaxCount), "AgentXP");
                 return;
             }
             l.Add(data);
@@ -451,7 +520,7 @@ namespace AgentXP
             }
             catch (Exception e) // schowek zajęty, uszkodzony plik, za mało pamięci
             {
-                MessageBox.Show(this, "Nie udało się wkleić obrazu: " + e.Message, "AgentXP");
+                MessageBox.Show(this, L.F("Nie udało się wkleić obrazu: {0}", e.Message), "AgentXP");
                 return true;
             }
         }
@@ -484,8 +553,8 @@ namespace AgentXP
                 Button x = new Button();
                 x.Text = "X";
                 x.SetBounds(81, 0, 24, 24);
-                tip.SetToolTip(b, "Kliknij, żeby powiększyć");
-                tip.SetToolTip(x, "Usuń obraz");
+                tip.SetToolTip(b, L.T("Kliknij, żeby powiększyć"));
+                tip.SetToolTip(x, L.T("Usuń obraz"));
                 // BeginInvoke, bo przycisk nie może zniszczyć sam siebie w trakcie kliknięcia
                 x.Click += delegate { l.Remove(data); input.Focus(); BeginInvoke(new MethodInvoker(ShowStrip)); };
                 p.Controls.Add(b);
@@ -493,12 +562,30 @@ namespace AgentXP
                 strip.Controls.Add(p);
             }
             strip.ResumeLayout();
-            bool show = l.Count > 0;
-            if (show == stripShown) return;
-            stripShown = show;
-            chat.Height += show ? -StripHeight : StripHeight;
-            strip.Visible = show;
-            if (show) ScrollDown();
+
+            answers.SuspendLayout();
+            while (answers.Controls.Count > 0) answers.Controls[0].Dispose();
+            for (int i = 0; question != null && i < question.Num("n"); i++)
+            {
+                string text = question.Str("o" + i);
+                Button b = new Button();
+                b.AutoSize = true;
+                b.Text = (text.Length > 70 ? text.Substring(0, 70) + "..." : text).Replace("&", "&&");
+                tip.SetToolTip(b, text);
+                b.Click += delegate { BeginInvoke(new MethodInvoker(delegate { Answer(text); })); };
+                answers.Controls.Add(b);
+            }
+            answers.ResumeLayout();
+
+            // Od dołu: pole tekstowe, odpowiedzi, obrazy; reszta miejsca dla rozmowy.
+            int y = input.Top - 8;
+            if (question != null) { y -= AnswersHeight; answers.Top = y; }
+            if (l.Count > 0) { y -= StripHeight; strip.Top = y; }
+            answers.Visible = question != null;
+            strip.Visible = l.Count > 0;
+            if (chat.Height == y - chat.Top) return;
+            chat.Height = y - chat.Top;
+            ScrollDown();
         }
 
         /// Podwójne kliknięcie miniatury w rozmowie pobiera z serwera pełny obraz.
@@ -512,7 +599,7 @@ namespace AgentXP
         void AppendPicture(Msg m, int n)
         {
             byte[] thumb = m.Bytes("thumb" + n);
-            if (thumb.Length == 0) { Append("info", "[obraz]\n"); return; }
+            if (thumb.Length == 0) { Append("info", "[" + L.T("obraz") + "]\n"); return; }
             try
             {
                 string rtf;
@@ -526,13 +613,13 @@ namespace AgentXP
                 atLineStart = chat.Text.EndsWith("\n");
                 if (!atLineStart) Append("obraz", "\n");
             }
-            catch (Exception) { Append("info", "[obraz]\n"); } // brak podglądu nie może zatrzymać rozmowy
+            catch (Exception) { Append("info", "[" + L.T("obraz") + "]\n"); } // brak podglądu nie może zatrzymać rozmowy
         }
 
         void Remove()
         {
             ThreadInfo t = Find(current);
-            if (t == null || MessageBox.Show(this, "Usunąć rozmowę \"" + (t.Title == "" ? "Nowa rozmowa" : t.Title) + "\"?\nZniknie na obu komputerach.",
+            if (t == null || MessageBox.Show(this, L.F("Usunąć rozmowę \"{0}\"?\nZniknie na obu komputerach.", t.Title == "" ? L.T("Nowa rozmowa") : t.Title),
                 "AgentXP", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
             Send(new Msg("delete").Set("thread", t.Id));
         }
@@ -543,7 +630,7 @@ namespace AgentXP
             if (t == null) return;
             using (Form d = new Form())
             {
-                d.Text = "Nazwa rozmowy";
+                d.Text = L.T("Nazwa rozmowy");
                 d.Font = Font;
                 d.ClientSize = new Size(360, 76);
                 d.FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -554,7 +641,7 @@ namespace AgentXP
                 Place(b, t.Title, 10, 10, 340, 23, TL);
                 Button ok = new Button(), no = new Button();
                 Place(ok, "OK", 190, 42, 76, 26, TL);
-                Place(no, "Anuluj", 274, 42, 76, 26, TL);
+                Place(no, L.T("Anuluj"), 274, 42, 76, 26, TL);
                 ok.DialogResult = DialogResult.OK;
                 no.DialogResult = DialogResult.Cancel;
                 d.Controls.AddRange(new Control[] { b, ok, no });
@@ -583,7 +670,7 @@ namespace AgentXP
             if (m.Num("start") == 1 && kind == "user")
             {
                 string origin = m.Str("origin");
-                string who = origin == me ? "Ty (ten komputer, " + author + ")" : author + (origin == FromServer ? " (Windows 11)" : " (stary komputer)");
+                string who = origin == me ? L.F("Ty (ten komputer, {0})", author) : origin == FromServer ? author + " (Windows 11)" : L.F("{0} (stary komputer)", author);
                 string k = origin == FromServer ? "user-serwer" : "user-pc";
                 Append(k, (chat.TextLength == 0 ? "" : "\n") + who + ", " + m.Str("time") + "\n", true);
                 for (int i = 0; i < m.Num("imgs"); i++) AppendPicture(m, i);
@@ -611,7 +698,7 @@ namespace AgentXP
             chat.SelectionStart = chat.TextLength;
             chat.SelectionLength = 0;
             chat.SelectionColor = kind == "user-pc" ? Color.Navy : kind == "user-serwer" ? Color.DarkGreen
-                : kind == "error" ? Color.Firebrick : kind == "agent" ? Color.Black : Color.Gray;
+                : kind == "error" ? Color.Firebrick : kind == "ask" ? Color.Purple : kind == "agent" ? Color.Black : Color.Gray;
             chat.SelectionBackColor = kind == "user-pc" ? Color.FromArgb(232, 240, 254) : kind == "user-serwer" ? Color.FromArgb(230, 246, 232) : Color.White;
             using (Font f = new Font(chat.Font, strong ? FontStyle.Bold : FontStyle.Regular)) chat.SelectionFont = f;
             chat.AppendText(text);

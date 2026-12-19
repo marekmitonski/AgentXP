@@ -1,0 +1,1272 @@
+(To ocena AI i może się mylić.)
+	(This is an AI's opinion and may be wrong.)
+	(Das ist die Einschätzung einer KI und kann falsch sein.)
+	(Es la opinión de una IA y puede equivocarse.)
+	(C'est l'avis d'une IA, il peut être erroné.)
+	(É a opinião de uma IA e pode estar errada.)
+(początek rozmowy pominięto)
+	(the beginning of the conversation was skipped)
+	(der Anfang der Unterhaltung wurde ausgelassen)
+	(se omitió el principio de la conversación)
+	(le début de la conversation a été omis)
+	(o início da conversa foi omitido)
+Adres
+	Address
+	Adresse
+	Dirección
+	Adresse
+	Endereço
+Agent będzie mógł bez pytania uruchamiać na tym komputerze dowolne polecenia, także poza udostępnionymi folderami.\n\nNa pewno?
+	The agent will be able to run any command on this computer without asking, also outside the shared folders.\n\nAre you sure?
+	Der Agent darf dann ohne Rückfrage beliebige Befehle auf diesem Computer ausführen, auch außerhalb der freigegebenen Ordner.\n\nSind Sie sicher?
+	El agente podrá ejecutar cualquier comando en este equipo sin preguntar, también fuera de las carpetas compartidas.\n\n¿Seguro?
+	L'agent pourra exécuter n'importe quelle commande sur cet ordinateur sans demander, même hors des dossiers partagés.\n\nÊtes-vous sûr ?
+	O agente poderá executar qualquer comando neste computador sem perguntar, também fora das pastas partilhadas.\n\nTem a certeza?
+Agent może uruchamiać programy na tym komputerze (Windows 11)
+	The agent may run programs on this computer (Windows 11)
+	Der Agent darf Programme auf diesem Computer ausführen (Windows 11)
+	El agente puede ejecutar programas en este equipo (Windows 11)
+	L'agent peut lancer des programmes sur cet ordinateur (Windows 11)
+	O agente pode executar programas neste computador (Windows 11)
+Agent nie ma już tej rozmowy w pamięci i zaczyna od nowa. Przypomnij mu, o co chodziło.
+	The agent no longer remembers this conversation and starts over. Remind it what it was about.
+	Der Agent erinnert sich nicht mehr an diese Unterhaltung und beginnt neu. Sagen Sie ihm kurz, worum es ging.
+	El agente ya no recuerda esta conversación y empieza de nuevo. Recuérdale de qué se trataba.
+	L'agent ne se souvient plus de cette conversation et recommence. Rappelez-lui de quoi il s'agissait.
+	O agente já não se lembra desta conversa e recomeça. Recorde-lhe do que se tratava.
+Agent prosi o zgodę
+	The agent asks for permission
+	Der Agent bittet um Erlaubnis
+	El agente pide permiso
+	L'agent demande l'autorisation
+	O agente pede autorização
+Agent uruchamiał też polecenia. Ich skutków nie da się cofnąć.
+	The agent also ran commands. Their effects cannot be undone.
+	Der Agent hat auch Befehle ausgeführt. Deren Folgen lassen sich nicht rückgängig machen.
+	El agente también ejecutó comandos. Sus efectos no se pueden deshacer.
+	L'agent a aussi exécuté des commandes. Leurs effets ne peuvent pas être annulés.
+	O agente também executou comandos. Os seus efeitos não podem ser anulados.
+Agent właśnie pracuje i zostanie przerwany.
+	The agent is working right now and will be interrupted.
+	Der Agent arbeitet gerade und wird unterbrochen.
+	El agente está trabajando y será interrumpido.
+	L'agent est en train de travailler et sera interrompu.
+	O agente está a trabalhar e será interrompido.
+Agent właśnie pracuje i zostanie przerwany. Zmienić język teraz?
+	The agent is working right now and will be interrupted. Change the language now?
+	Der Agent arbeitet gerade und wird unterbrochen. Sprache jetzt ändern?
+	El agente está trabajando y será interrumpido. ¿Cambiar el idioma ahora?
+	L'agent est en train de travailler et sera interrompu. Changer la langue maintenant ?
+	O agente está a trabalhar e será interrompido. Mudar o idioma agora?
+Agent zna je w każdej rozmowie z tym komputerem, np. gdzie są faktury i czego nie ruszać:
+	The agent knows them in every conversation with this computer, e.g. where the invoices are and what not to touch:
+	Der Agent kennt sie in jeder Unterhaltung mit diesem Computer, z. B. wo die Rechnungen liegen und was er nicht anfassen soll:
+	El agente las conoce en cada conversación con este equipo, p. ej. dónde están las facturas y qué no debe tocar:
+	L'agent les connaît dans chaque conversation avec cet ordinateur, par ex. où sont les factures et ce qu'il ne faut pas toucher :
+	O agente conhece-as em todas as conversas com este computador, p. ex. onde estão as faturas e no que não deve mexer:
+Aktualizacja nie powiodła się: {0}
+	The update failed: {0}
+	Das Update ist fehlgeschlagen: {0}
+	La actualización ha fallado: {0}
+	La mise à jour a échoué : {0}
+	A atualização falhou: {0}
+Anuluj
+	Cancel
+	Abbrechen
+	Cancelar
+	Annuler
+	Cancelar
+Automatyczne wyszukiwanie nie działa ({0}). Na starym komputerze wpisz adres IP.
+	Automatic discovery does not work ({0}). Enter the IP address on the old computer.
+	Die automatische Suche funktioniert nicht ({0}). Geben Sie am alten Computer die IP-Adresse ein.
+	La búsqueda automática no funciona ({0}). Escribe la dirección IP en el equipo antiguo.
+	La recherche automatique ne fonctionne pas ({0}). Saisissez l'adresse IP sur l'ancien ordinateur.
+	A procura automática não funciona ({0}). Escreva o endereço IP no computador antigo.
+Brak odpowiedzi z {0} (zapora?).
+	No answer from {0} (firewall?).
+	Keine Antwort von {0} (Firewall?).
+	No hay respuesta de {0} (¿cortafuegos?).
+	Pas de réponse de {0} (pare-feu ?).
+	Sem resposta de {0} (firewall?).
+Było:
+	Before:
+	Vorher:
+	Antes:
+	Avant :
+	Antes:
+Będzie:
+	After:
+	Nachher:
+	Después:
+	Après :
+	Depois:
+Błąd Claude: {0}
+	Claude error: {0}
+	Claude-Fehler: {0}
+	Error de Claude: {0}
+	Erreur de Claude : {0}
+	Erro do Claude: {0}
+Błąd serwera: {0}
+	Server error: {0}
+	Serverfehler: {0}
+	Error del servidor: {0}
+	Erreur du serveur : {0}
+	Erro do servidor: {0}
+Claude Code zakończył pracę bez odpowiedzi (kod {0}).
+	Claude Code finished without an answer (code {0}).
+	Claude Code wurde ohne Antwort beendet (Code {0}).
+	Claude Code terminó sin respuesta (código {0}).
+	Claude Code s'est terminé sans réponse (code {0}).
+	O Claude Code terminou sem resposta (código {0}).
+Claude nie jest zalogowany. Na komputerze z Windows 11 kliknij "{0}".
+	Claude is not signed in. On the Windows 11 computer click "{0}".
+	Claude ist nicht angemeldet. Klicken Sie am Windows-11-Computer auf "{0}".
+	Claude no ha iniciado sesión. En el equipo con Windows 11 haz clic en "{0}".
+	Claude n'est pas connecté. Sur l'ordinateur Windows 11, cliquez sur "{0}".
+	O Claude não tem sessão iniciada. No computador com Windows 11 clique em "{0}".
+Claude nie podał listy modeli.
+	Claude did not provide a list of models.
+	Claude hat keine Modellliste geliefert.
+	Claude no proporcionó la lista de modelos.
+	Claude n'a pas fourni la liste des modèles.
+	O Claude não forneceu a lista de modelos.
+Claude: gotowy, konto zalogowane
+	Claude: ready, signed in
+	Claude: bereit, angemeldet
+	Claude: listo, sesión iniciada
+	Claude : prêt, connecté
+	Claude: pronto, sessão iniciada
+Claude: nie znaleziono Claude Code
+	Claude: Claude Code not found
+	Claude: Claude Code nicht gefunden
+	Claude: no se encontró Claude Code
+	Claude : Claude Code introuvable
+	Claude: Claude Code não encontrado
+Claude: sprawdzam...
+	Claude: checking...
+	Claude: wird geprüft...
+	Claude: comprobando...
+	Claude : vérification...
+	Claude: a verificar...
+Claude: trzeba się zalogować
+	Claude: you need to sign in
+	Claude: Anmeldung erforderlich
+	Claude: hay que iniciar sesión
+	Claude : connexion requise
+	Claude: é preciso iniciar sessão
+Cofnij zmiany
+	Undo changes
+	Rückgängig
+	Deshacer cambios
+	Annuler les modifs
+	Anular alterações
+Cofnięto zmiany agenta:
+	The agent's changes were undone:
+	Änderungen des Agenten rückgängig gemacht:
+	Se deshicieron los cambios del agente:
+	Modifications de l'agent annulées :
+	As alterações do agente foram anuladas:
+Cofnąć zmiany z ostatniej odpowiedzi agenta, która coś zmieniła?
+	Undo the changes from the agent's last answer that changed something?
+	Die Änderungen der letzten Antwort des Agenten, die etwas geändert hat, rückgängig machen?
+	¿Deshacer los cambios de la última respuesta del agente que modificó algo?
+	Annuler les modifications de la dernière réponse de l'agent qui a changé quelque chose ?
+	Anular as alterações da última resposta do agente que mudou alguma coisa?
+Czekam na potwierdzenie cofnięcia na komputerze {0}...
+	Waiting for the undo to be confirmed on {0}...
+	Warte auf Bestätigung des Rückgängigmachens auf {0}...
+	Esperando la confirmación para deshacer en {0}...
+	En attente de confirmation de l'annulation sur {0}...
+	À espera de confirmação da anulação em {0}...
+Czekam na zgodę na komputerze {0}...
+	Waiting for permission on {0}...
+	Warte auf Erlaubnis auf {0}...
+	Esperando permiso en {0}...
+	En attente d'autorisation sur {0}...
+	À espera de autorização em {0}...
+Czytam
+	Reading
+	Lese
+	Leyendo
+	Lecture
+	A ler
+Dodaj...
+	Add...
+	Neu...
+	Añadir...
+	Ajouter...
+	Juntar...
+Domyślny
+	Default
+	Standard
+	Predeterminado
+	Par défaut
+	Predefinido
+Domyślny konta
+	Account default
+	Standard des Kontos
+	Predeterminado de la cuenta
+	Par défaut du compte
+	Predefinido da conta
+Domyślny konta (teraz {0})
+	Account default (now {0})
+	Standard des Kontos (jetzt {0})
+	Predeterminado de la cuenta (ahora {0})
+	Par défaut du compte (actuellement {0})
+	Predefinido da conta (agora {0})
+Dostęp
+	Access
+	Zugriff
+	Acceso
+	Accès
+	Acesso
+Dostępne modele: {0}
+	Available models: {0}
+	Verfügbare Modelle: {0}
+	Modelos disponibles: {0}
+	Modèles disponibles : {0}
+	Modelos disponíveis: {0}
+Folder
+	Folder
+	Ordner
+	Carpeta
+	Dossier
+	Pasta
+Folder roboczy
+	Work folder
+	Arbeitsordner
+	Carpeta de trabajo
+	Dossier de travail
+	Pasta de trabalho
+Foldery dostępne dla agenta:
+	Folders the agent can see:
+	Ordner für den Agenten:
+	Carpetas para el agente:
+	Dossiers visibles par l'agent :
+	Pastas visíveis para o agente:
+Instrukcje...
+	Instructions...
+	Anweisungen...
+	Instrucciones...
+	Consignes...
+	Instruções...
+Kliknij Serwery... i wpisz go jeszcze raz.
+	Click Servers... and enter it again.
+	Klicken Sie auf Server... und geben Sie ihn erneut ein.
+	Haz clic en Servidores... y escríbelo otra vez.
+	Cliquez sur Serveurs... et saisissez-le à nouveau.
+	Clique em Servidores... e escreva-o outra vez.
+Kliknij, żeby powiększyć
+	Click to enlarge
+	Zum Vergrößern klicken
+	Haz clic para ampliar
+	Cliquer pour agrandir
+	Clique para ampliar
+Kod parowania (wpisz go na starym komputerze):
+	Pairing code (enter it on the old computer):
+	Kopplungscode (am alten Computer eingeben):
+	Código de emparejamiento (escríbelo en el equipo antiguo):
+	Code d'association (à saisir sur l'ancien ordinateur) :
+	Código de emparelhamento (para o PC antigo):
+Kod parowania ma 12 znaków, np. ABCD-EFGH-2345.\nZobaczysz go w oknie serwera na Windows 11.
+	The pairing code has 12 characters, e.g. ABCD-EFGH-2345.\nYou will find it in the server window on Windows 11.
+	Der Kopplungscode hat 12 Zeichen, z. B. ABCD-EFGH-2345.\nSie finden ihn im Serverfenster unter Windows 11.
+	El código de emparejamiento tiene 12 caracteres, p. ej. ABCD-EFGH-2345.\nLo verás en la ventana del servidor en Windows 11.
+	Le code d'association a 12 caractères, par ex. ABCD-EFGH-2345.\nVous le trouverez dans la fenêtre du serveur sous Windows 11.
+	O código de emparelhamento tem 12 caracteres, p. ex. ABCD-EFGH-2345.\nEncontra-o na janela do servidor no Windows 11.
+Kod parowania z okna serwera:
+	Code from the server window:
+	Code aus dem Serverfenster:
+	Código de la ventana del servidor:
+	Code de la fenêtre du serveur :
+	Código da janela do servidor:
+Komputer rozłączony, można tylko czytać
+	Computer disconnected, read only
+	Computer getrennt, nur Lesen möglich
+	Equipo desconectado, solo lectura
+	Ordinateur déconnecté, lecture seule
+	Computador desligado, só leitura
+Kopiuję
+	Copying
+	Kopiere
+	Copiando
+	Copie
+	A copiar
+Masz najnowszą wersję ({0}).
+	You have the latest version ({0}).
+	Sie haben die neueste Version ({0}).
+	Tienes la última versión ({0}).
+	Vous avez la dernière version ({0}).
+	Tem a versão mais recente ({0}).
+Masz wersję {0}, nowszą niż wydana ({1}).
+	You have version {0}, newer than the released one ({1}).
+	Sie haben Version {0}, neuer als die veröffentlichte ({1}).
+	Tienes la versión {0}, más nueva que la publicada ({1}).
+	Vous avez la version {0}, plus récente que celle publiée ({1}).
+	Tem a versão {0}, mais recente do que a publicada ({1}).
+Na GitHubie nie ma jeszcze żadnego wydania.
+	There is no release on GitHub yet.
+	Auf GitHub gibt es noch keine Veröffentlichung.
+	Todavía no hay ninguna versión en GitHub.
+	Il n'y a pas encore de version sur GitHub.
+	Ainda não há nenhuma versão no GitHub.
+Na komputerze z Windows 11 nie ma Claude Code. W oknie serwera kliknij "{0}".
+	Claude Code is not installed on the Windows 11 computer. In the server window click "{0}".
+	Claude Code fehlt auf dem Windows-11-Computer. Klicken Sie im Serverfenster auf "{0}".
+	Claude Code no está instalado en el equipo con Windows 11. En la ventana del servidor haz clic en "{0}".
+	Claude Code n'est pas installé sur l'ordinateur Windows 11. Dans la fenêtre du serveur, cliquez sur "{0}".
+	O Claude Code não está instalado no computador com Windows 11. Na janela do servidor clique em "{0}".
+Na komputerze {0} ({1}) jest inna wersja programu.
+	The computer {0} ({1}) has a different version of the program.
+	Auf dem Computer {0} ({1}) läuft eine andere Programmversion.
+	El equipo {0} ({1}) tiene otra versión del programa.
+	L'ordinateur {0} ({1}) a une autre version du programme.
+	O computador {0} ({1}) tem outra versão do programa.
+Na starym komputerze ten serwer jest widoczny jako:
+	The old computer sees this server as:
+	Am alten Computer erscheint dieser Server als:
+	En el equipo antiguo este servidor aparece como:
+	Sur l'ancien ordinateur, ce serveur apparaît comme :
+	No computador antigo este servidor aparece como:
+Najwięcej obrazów w jednej wiadomości: {0}.
+	Maximum number of pictures in one message: {0}.
+	Höchstzahl der Bilder in einer Nachricht: {0}.
+	Máximo de imágenes en un mensaje: {0}.
+	Nombre maximal d'images par message : {0}.
+	Número máximo de imagens numa mensagem: {0}.
+Nazwa rozmowy
+	Conversation name
+	Name der Unterhaltung
+	Nombre de la conversación
+	Nom de la conversation
+	Nome da conversa
+Nie ma go na liście? Wpisz adres:
+	Not on the list? Enter the address:
+	Nicht in der Liste? Adresse:
+	¿No está en la lista? Dirección:
+	Pas dans la liste ? Adresse :
+	Não está na lista? Endereço:
+Nie ma kopii, bo plik był za duży: {0}
+	No copy, the file was too big: {0}
+	Keine Kopie, die Datei war zu groß: {0}
+	No hay copia, el archivo era demasiado grande: {0}
+	Pas de copie, le fichier était trop gros : {0}
+	Não há cópia, o ficheiro era demasiado grande: {0}
+Nie można przeszukać sieci: {0}
+	Cannot search the network: {0}
+	Das Netzwerk kann nicht durchsucht werden: {0}
+	No se puede buscar en la red: {0}
+	Impossible de parcourir le réseau : {0}
+	Não é possível procurar na rede: {0}
+Nie można uruchomić serwera (port {0}). Czy AgentXP-Serwer już działa?
+	Cannot start the server (port {0}). Is AgentXP-Serwer already running?
+	Der Server kann nicht gestartet werden (Port {0}). Läuft AgentXP-Serwer schon?
+	No se puede iniciar el servidor (puerto {0}). ¿Ya está en marcha AgentXP-Serwer?
+	Impossible de démarrer le serveur (port {0}). AgentXP-Serwer est-il déjà lancé ?
+	Não é possível iniciar o servidor (porta {0}). O AgentXP-Serwer já está aberto?
+Nie pytaj o nic
+	Never ask
+	Nie fragen
+	No preguntar nunca
+	Ne jamais demander
+	Nunca perguntar
+Nie udało się cofnąć: {0} ({1})
+	Could not undo: {0} ({1})
+	Konnte nicht rückgängig gemacht werden: {0} ({1})
+	No se pudo deshacer: {0} ({1})
+	Annulation impossible : {0} ({1})
+	Não foi possível anular: {0} ({1})
+Nie udało się pobrać listy modeli: {0}
+	Could not get the list of models: {0}
+	Die Modellliste konnte nicht geladen werden: {0}
+	No se pudo obtener la lista de modelos: {0}
+	Impossible d'obtenir la liste des modèles : {0}
+	Não foi possível obter a lista de modelos: {0}
+Nie udało się sprawdzić aktualizacji: {0}
+	Could not check for updates: {0}
+	Die Suche nach Updates ist fehlgeschlagen: {0}
+	No se pudieron buscar actualizaciones: {0}
+	Impossible de rechercher les mises à jour : {0}
+	Não foi possível procurar atualizações: {0}
+Nie udało się uzyskać wyjaśnienia.
+	Could not get an explanation.
+	Es konnte keine Erklärung abgerufen werden.
+	No se pudo obtener una explicación.
+	Impossible d'obtenir une explication.
+	Não foi possível obter uma explicação.
+Nie udało się wkleić obrazu: {0}
+	Could not paste the picture: {0}
+	Das Bild konnte nicht eingefügt werden: {0}
+	No se pudo pegar la imagen: {0}
+	Impossible de coller l'image : {0}
+	Não foi possível colar a imagem: {0}
+Nie udało się zaktualizować programu: {0}\n\nMożesz skopiować AgentXP-Klient.exe ręcznie.
+	The program could not be updated: {0}\n\nYou can copy AgentXP-Klient.exe by hand.
+	Das Programm konnte nicht aktualisiert werden: {0}\n\nSie können AgentXP-Klient.exe von Hand kopieren.
+	No se pudo actualizar el programa: {0}\n\nPuedes copiar AgentXP-Klient.exe a mano.
+	Impossible de mettre à jour le programme : {0}\n\nVous pouvez copier AgentXP-Klient.exe à la main.
+	Não foi possível atualizar o programa: {0}\n\nPode copiar o AgentXP-Klient.exe à mão.
+Nie udostępniono żadnego folderu, więc agent nie zobaczy plików na tym komputerze.\nFoldery dodasz po lewej stronie okna.
+	No folder is shared, so the agent will not see any files on this computer.\nAdd folders on the left side of the window.
+	Es ist kein Ordner freigegeben, der Agent sieht also keine Dateien auf diesem Computer.\nOrdner fügen Sie links im Fenster hinzu.
+	No hay ninguna carpeta compartida, así que el agente no verá archivos en este equipo.\nAñade carpetas en la parte izquierda de la ventana.
+	Aucun dossier n'est partagé, l'agent ne verra donc aucun fichier sur cet ordinateur.\nAjoutez des dossiers à gauche de la fenêtre.
+	Nenhuma pasta está partilhada, por isso o agente não verá ficheiros neste computador.\nJunte pastas no lado esquerdo da janela.
+Nie usunięto pliku rozmowy: {0}
+	The conversation file was not deleted: {0}
+	Die Datei der Unterhaltung wurde nicht gelöscht: {0}
+	No se borró el archivo de la conversación: {0}
+	Le fichier de la conversation n'a pas été supprimé : {0}
+	O ficheiro da conversa não foi eliminado: {0}
+Nie wczytano rozmowy {0}: {1}
+	Could not load the conversation {0}: {1}
+	Die Unterhaltung {0} wurde nicht geladen: {1}
+	No se cargó la conversación {0}: {1}
+	La conversation {0} n'a pas été chargée : {1}
+	A conversa {0} não foi carregada: {1}
+Nie widać żadnego serwera. Sprawdź, czy działa i czy jest odblokowany w zaporze.
+	No server found. Check that it is running and allowed in the firewall.
+	Kein Server gefunden. Läuft er und ist er in der Firewall freigegeben?
+	No se ve ningún servidor. Comprueba que funciona y que el cortafuegos lo permite.
+	Aucun serveur trouvé. Vérifiez qu'il fonctionne et que le pare-feu l'autorise.
+	Nenhum servidor encontrado. Veja se está a funcionar e permitido na firewall.
+Nie wysłano: {0}
+	Not sent: {0}
+	Nicht gesendet: {0}
+	No enviado: {0}
+	Non envoyé : {0}
+	Não enviado: {0}
+Nie zapisano instrukcji: {0}
+	The instructions were not saved: {0}
+	Die Anweisungen wurden nicht gespeichert: {0}
+	No se guardaron las instrucciones: {0}
+	Les consignes n'ont pas été enregistrées : {0}
+	As instruções não foram guardadas: {0}
+Nie zapisano rozmowy: {0}
+	The conversation was not saved: {0}
+	Die Unterhaltung wurde nicht gespeichert: {0}
+	No se guardó la conversación: {0}
+	La conversation n'a pas été enregistrée : {0}
+	A conversa não foi guardada: {0}
+Nie zapisano ustawień: {0}
+	The settings were not saved: {0}
+	Die Einstellungen wurden nicht gespeichert: {0}
+	No se guardaron los ajustes: {0}
+	Les réglages n'ont pas été enregistrés : {0}
+	As definições não foram guardadas: {0}
+Nie znaleziono serwera w sieci.
+	No server found on the network.
+	Kein Server im Netzwerk gefunden.
+	No se encontró el servidor en la red.
+	Aucun serveur trouvé sur le réseau.
+	Nenhum servidor encontrado na rede.
+Nieoczekiwana odpowiedź serwera.
+	Unexpected answer from the server.
+	Unerwartete Antwort des Servers.
+	Respuesta inesperada del servidor.
+	Réponse inattendue du serveur.
+	Resposta inesperada do servidor.
+Niepołączony
+	Not connected
+	Nicht verbunden
+	Sin conexión
+	Non connecté
+	Não ligado
+Nowa
+	New
+	Neu
+	Nueva
+	Créer
+	Nova
+Nowa rozmowa
+	New conversation
+	Neue Unterhaltung
+	Conversación nueva
+	Nouvelle conversation
+	Nova conversa
+Nowa treść:
+	New content:
+	Neuer Inhalt:
+	Contenido nuevo:
+	Nouveau contenu :
+	Novo conteúdo:
+Nowy kod
+	New code
+	Neuer Code
+	Otro código
+	Autre code
+	Novo código
+Nowy kod parowania. Stare komputery trzeba sparować ponownie.
+	New pairing code. The old computers must be paired again.
+	Neuer Kopplungscode. Die alten Computer müssen neu gekoppelt werden.
+	Nuevo código de emparejamiento. Hay que emparejar de nuevo los equipos antiguos.
+	Nouveau code d'association. Les anciens ordinateurs doivent être associés à nouveau.
+	Novo código de emparelhamento. Os computadores antigos têm de ser emparelhados de novo.
+Obraz
+	Picture
+	Bild
+	Imagen
+	Image
+	Imagem
+Obraz (Esc zamyka)
+	Picture (Esc closes)
+	Bild (Esc schließt)
+	Imagen (Esc cierra)
+	Image (Échap ferme)
+	Imagem (Esc fecha)
+Odblokuj w zaporze
+	Allow in firewall
+	Firewall freigeben
+	Abrir cortafuegos
+	Autoriser pare-feu
+	Permitir na firewall
+Odmów
+	Deny
+	Ablehnen
+	Denegar
+	Refuser
+	Recusar
+Odpowiedz
+	Answer
+	Antworten
+	Responder
+	Répondre
+	Responder
+Odrzucono połączenie z {0}: zły kod parowania.
+	Connection from {0} rejected: wrong pairing code.
+	Verbindung von {0} abgelehnt: falscher Kopplungscode.
+	Conexión de {0} rechazada: código de emparejamiento incorrecto.
+	Connexion de {0} refusée : mauvais code d'association.
+	Ligação de {0} recusada: código de emparelhamento errado.
+Odsyłam z Windows 11
+	Sending back from Windows 11
+	Sende von Windows 11 zurück
+	Enviando desde Windows 11
+	Renvoi depuis Windows 11
+	A enviar do Windows 11
+Parowanie i ustawienia
+	Pairing and settings
+	Kopplung und Einstellungen
+	Emparejamiento y ajustes
+	Association et réglages
+	Emparelhamento e definições
+Plik z Windows 11: {0}
+	File from Windows 11: {0}
+	Datei von Windows 11: {0}
+	Archivo de Windows 11: {0}
+	Fichier de Windows 11 : {0}
+	Ficheiro do Windows 11: {0}
+Pobieram na Windows 11
+	Fetching to Windows 11
+	Hole auf Windows 11
+	Copiando a Windows 11
+	Récupération vers Windows 11
+	A trazer para o Windows 11
+Pobrano nową wersję {0} (masz {1}).
+	New version {0} downloaded (you have {1}).
+	Neue Version {0} geladen (Sie haben {1}).
+	Nueva versión {0} descargada (tienes la {1}).
+	Nouvelle version {0} téléchargée (vous avez la {1}).
+	Nova versão {0} transferida (tem a {1}).
+Pobrano nową wersję {0}. Można ją zainstalować w zakładce "{1}".
+	New version {0} downloaded. You can install it in the "{1}" tab.
+	Neue Version {0} geladen. Sie können sie auf der Registerkarte "{1}" installieren.
+	Nueva versión {0} descargada. Puedes instalarla en la pestaña "{1}".
+	Nouvelle version {0} téléchargée. Vous pouvez l'installer dans l'onglet "{1}".
+	Nova versão {0} transferida. Pode instalá-la no separador "{1}".
+Pobrać i zainstalować Claude Code z oficjalnej strony claude.ai?
+	Download and install Claude Code from the official claude.ai website?
+	Claude Code von der offiziellen Website claude.ai laden und installieren?
+	¿Descargar e instalar Claude Code desde el sitio oficial claude.ai?
+	Télécharger et installer Claude Code depuis le site officiel claude.ai ?
+	Transferir e instalar o Claude Code a partir do site oficial claude.ai?
+Pominięto, bo zmieniło się później: {0}
+	Skipped, it was changed later: {0}
+	Übersprungen, wurde später geändert: {0}
+	Omitido, se modificó después: {0}
+	Ignoré, modifié depuis : {0}
+	Ignorado, foi alterado depois: {0}
+Ponawiam...
+	Trying again...
+	Neuer Versuch...
+	Reintentando...
+	Nouvel essai...
+	A tentar de novo...
+Poprzednia rozmowa
+	Previous conversation
+	Vorherige Unterhaltung
+	Conversación anterior
+	Conversation précédente
+	Conversa anterior
+Potrzebne do pracy z dokumentami Office, kompilacji itp.\nTakie programy nie są ograniczone do folderu roboczego.
+	Needed for work with Office documents, compiling etc.\nSuch programs are not limited to the work folder.
+	Nötig für Office-Dokumente, Kompilieren usw.\nSolche Programme sind nicht auf den Arbeitsordner beschränkt.
+	Necesario para documentos de Office, compilar, etc.\nEsos programas no están limitados a la carpeta de trabajo.
+	Nécessaire pour les documents Office, la compilation, etc.\nCes programmes ne sont pas limités au dossier de travail.
+	Necessário para documentos do Office, compilar, etc.\nEsses programas não estão limitados à pasta de trabalho.
+Połącz
+	Connect
+	Verbinden
+	Conectar
+	Connecter
+	Ligar
+Połączone komputery trzeba będzie sparować od nowa. Zmienić kod?
+	The connected computers will have to be paired again. Change the code?
+	Die verbundenen Computer müssen neu gekoppelt werden. Code ändern?
+	Habrá que emparejar de nuevo los equipos conectados. ¿Cambiar el código?
+	Les ordinateurs connectés devront être associés à nouveau. Changer le code ?
+	Os computadores ligados terão de ser emparelhados de novo. Mudar o código?
+Połączone komputery: {0}
+	Connected computers: {0}
+	Verbundene Computer: {0}
+	Equipos conectados: {0}
+	Ordinateurs connectés : {0}
+	Computadores ligados: {0}
+Połączono z {0}
+	Connected to {0}
+	Verbunden mit {0}
+	Conectado a {0}
+	Connecté à {0}
+	Ligado a {0}
+Połączono: {0}
+	Connected: {0}
+	Verbunden: {0}
+	Conectado: {0}
+	Connecté : {0}
+	Ligado: {0}
+Przeglądam
+	Browsing
+	Durchsuche
+	Mirando
+	Parcours
+	A ver
+Przeniesiono z powrotem: {0}
+	Moved back: {0}
+	Zurückverschoben: {0}
+	Devuelto a su sitio: {0}
+	Remis en place : {0}
+	Movido de volta: {0}
+Przenieść / zmienić nazwę?
+	Move / rename?
+	Verschieben / umbenennen?
+	¿Mover / cambiar el nombre?
+	Déplacer / renommer ?
+	Mover / mudar o nome?
+Przenieść do Kosza CAŁY FOLDER?
+	Move the WHOLE FOLDER to the Recycle Bin?
+	Den GANZEN ORDNER in den Papierkorb verschieben?
+	¿Mover TODA LA CARPETA a la Papelera?
+	Mettre TOUT LE DOSSIER à la Corbeille ?
+	Mover TODA A PASTA para a Reciclagem?
+Przenieść plik do Kosza?
+	Move the file to the Recycle Bin?
+	Die Datei in den Papierkorb verschieben?
+	¿Mover el archivo a la Papelera?
+	Mettre le fichier à la Corbeille ?
+	Mover o ficheiro para a Reciclagem?
+Przenoszę
+	Moving
+	Verschiebe
+	Moviendo
+	Déplacement
+	A mover
+Przerwano, bo stary komputer się rozłączył.
+	Interrupted, the old computer disconnected.
+	Abgebrochen, der alte Computer hat die Verbindung getrennt.
+	Interrumpido, el equipo antiguo se desconectó.
+	Interrompu, l'ancien ordinateur s'est déconnecté.
+	Interrompido, o computador antigo desligou-se.
+Przywraca pliki sprzed ostatniej odpowiedzi agenta w tej rozmowie
+	Restores the files from before the agent's last answer in this conversation
+	Stellt die Dateien von vor der letzten Antwort des Agenten in dieser Unterhaltung wieder her
+	Restaura los archivos anteriores a la última respuesta del agente en esta conversación
+	Rétablit les fichiers d'avant la dernière réponse de l'agent dans cette conversation
+	Repõe os ficheiros anteriores à última resposta do agente nesta conversa
+Przywrócono: {0}
+	Restored: {0}
+	Wiederhergestellt: {0}
+	Restaurado: {0}
+	Rétabli : {0}
+	Reposto: {0}
+Pytaj o każdą zmianę
+	Ask about every change
+	Bei jeder Änderung fragen
+	Preguntar por cada cambio
+	Demander à chaque changement
+	Perguntar a cada alteração
+Pytaj o polecenia i usuwanie
+	Ask about commands and deleting
+	Bei Befehlen und Löschen fragen
+	Preguntar al ejecutar y borrar
+	Demander si commande/suppression
+	Perguntar ao executar e eliminar
+Pytam...
+	Asking...
+	Frage...
+	Preguntando...
+	Je demande...
+	A perguntar...
+Rozmowy
+	Conversations
+	Unterhaltungen
+	Conversaciones
+	Conversations
+	Conversas
+Rozmowy:
+	Conversations:
+	Unterhaltungen:
+	Conversaciones:
+	Conversations :
+	Conversas:
+Rozłączono.
+	Disconnected.
+	Verbindung getrennt.
+	Desconectado.
+	Déconnecté.
+	Desligado.
+Rozłączono: {0}
+	Disconnected: {0}
+	Getrennt: {0}
+	Desconectado: {0}
+	Déconnecté : {0}
+	Desligado: {0}
+Serwer
+	Server
+	Server
+	Servidor
+	Serveur
+	Servidor
+Serwer działa i czeka na połączenie.
+	The server is running and waiting for a connection.
+	Der Server läuft und wartet auf eine Verbindung.
+	El servidor funciona y espera una conexión.
+	Le serveur fonctionne et attend une connexion.
+	O servidor está a funcionar e à espera de ligação.
+Serwer ma nową wersję programu: {0} (tutaj jest {1}).\n\nZainstalować teraz? Program uruchomi się ponownie.
+	The server has a new version of the program: {0} (this one is {1}).\n\nInstall it now? The program will restart.
+	Der Server hat eine neue Programmversion: {0} (hier ist {1}).\n\nJetzt installieren? Das Programm startet neu.
+	El servidor tiene una versión nueva del programa: {0} (aquí está la {1}).\n\n¿Instalarla ahora? El programa se reiniciará.
+	Le serveur a une nouvelle version du programme : {0} (ici : {1}).\n\nL'installer maintenant ? Le programme redémarrera.
+	O servidor tem uma nova versão do programa: {0} (aqui está a {1}).\n\nInstalar agora? O programa vai reiniciar.
+Serwer ma starszą wersję programu. Zaktualizuj go.
+	The server has an older version of the program. Update it.
+	Der Server hat eine ältere Programmversion. Bitte aktualisieren Sie ihn.
+	El servidor tiene una versión más antigua del programa. Actualízalo.
+	Le serveur a une version plus ancienne du programme. Mettez-le à jour.
+	O servidor tem uma versão mais antiga do programa. Atualize-o.
+Serwery w sieci
+	Servers on the network
+	Server im Netzwerk
+	Servidores en la red
+	Serveurs du réseau
+	Servidores na rede
+Serwery...
+	Servers...
+	Server...
+	Servidores...
+	Serveurs...
+	Servidores...
+Skopiować?
+	Copy?
+	Kopieren?
+	¿Copiar?
+	Copier ?
+	Copiar?
+Skopiuj tam aktualny AgentXP-Klient.exe.
+	Copy the current AgentXP-Klient.exe there.
+	Kopieren Sie die aktuelle AgentXP-Klient.exe dorthin.
+	Copia allí el AgentXP-Klient.exe actual.
+	Copiez-y la version actuelle d'AgentXP-Klient.exe.
+	Copie para lá o AgentXP-Klient.exe atual.
+Sprawdzam aktualizacje...
+	Checking for updates...
+	Suche nach Updates...
+	Buscando actualizaciones...
+	Recherche de mises à jour...
+	A procurar atualizações...
+Sprawdzam komputer
+	Checking the computer
+	Prüfe den Computer
+	Examinando el equipo
+	Examen de l'ordinateur
+	A examinar o computador
+Sprawdź
+	Check
+	Prüfen
+	Comprobar
+	Vérifier
+	Verificar
+Sprawdź aktualizacje
+	Check for updates
+	Nach Updates suchen
+	Buscar actualizaciones
+	Chercher mises à jour
+	Procurar atualizações
+Stan
+	State
+	Status
+	Estado
+	État
+	Estado
+Stary komputer:
+	Old computer:
+	Alter Computer:
+	Equipo antiguo:
+	Ancien PC :
+	PC antigo:
+Stałe instrukcje dla agenta
+	Permanent instructions for the agent
+	Dauerhafte Anweisungen für den Agenten
+	Instrucciones permanentes para el agente
+	Consignes permanentes pour l'agent
+	Instruções permanentes para o agente
+Stałe wskazówki, które agent zna w każdej rozmowie z tym komputerem
+	Permanent hints the agent knows in every conversation with this computer
+	Dauerhafte Hinweise, die der Agent in jeder Unterhaltung mit diesem Computer kennt
+	Indicaciones permanentes que el agente conoce en cada conversación con este equipo
+	Indications permanentes que l'agent connaît dans chaque conversation avec cet ordinateur
+	Indicações permanentes que o agente conhece em todas as conversas com este computador
+Szukam serwerów...
+	Looking for servers...
+	Suche Server...
+	Buscando servidores...
+	Recherche de serveurs...
+	À procura de servidores...
+Szukam w
+	Searching in
+	Suche in
+	Buscando en
+	Recherche dans
+	A procurar em
+Tego obrazu nie ma już na serwerze.
+	This picture is no longer on the server.
+	Dieses Bild ist nicht mehr auf dem Server.
+	Esta imagen ya no está en el servidor.
+	Cette image n'est plus sur le serveur.
+	Esta imagem já não está no servidor.
+Ten program jest starszy niż serwer i trzeba go zaktualizować.
+	This program is older than the server and must be updated.
+	Dieses Programm ist älter als der Server und muss aktualisiert werden.
+	Este programa es más antiguo que el servidor y hay que actualizarlo.
+	Ce programme est plus ancien que le serveur et doit être mis à jour.
+	Este programa é mais antigo do que o servidor e tem de ser atualizado.
+Tworzę folder
+	Creating folder
+	Erstelle Ordner
+	Creando carpeta
+	Création du dossier
+	A criar pasta
+Ty (ten komputer, {0})
+	You (this computer, {0})
+	Sie (dieser Computer, {0})
+	Tú (este equipo, {0})
+	Vous (cet ordinateur, {0})
+	Eu (este computador, {0})
+Uruchamiam
+	Running
+	Führe aus
+	Ejecutando
+	Exécution
+	A executar
+Uruchomić polecenie na tym komputerze?
+	Run this command on this computer?
+	Diesen Befehl auf diesem Computer ausführen?
+	¿Ejecutar este comando en este equipo?
+	Exécuter cette commande sur cet ordinateur ?
+	Executar este comando neste computador?
+Usunięto do Kosza: {0}
+	Moved to the Recycle Bin: {0}
+	In den Papierkorb verschoben: {0}
+	Movido a la Papelera: {0}
+	Mis à la Corbeille : {0}
+	Movido para a Reciclagem: {0}
+Usunięto pusty folder: {0}
+	Empty folder removed: {0}
+	Leerer Ordner entfernt: {0}
+	Carpeta vacía eliminada: {0}
+	Dossier vide supprimé : {0}
+	Pasta vazia eliminada: {0}
+Usunąć rozmowę "{0}"?\nZniknie na obu komputerach.
+	Delete the conversation "{0}"?\nIt will disappear from both computers.
+	Unterhaltung "{0}" löschen?\nSie verschwindet auf beiden Computern.
+	¿Eliminar la conversación "{0}"?\nDesaparecerá de los dos equipos.
+	Supprimer la conversation "{0}" ?\nElle disparaîtra des deux ordinateurs.
+	Eliminar a conversa "{0}"?\nDesaparecerá dos dois computadores.
+Usuwam
+	Deleting
+	Lösche
+	Eliminando
+	Suppression
+	A eliminar
+Usuń
+	Delete
+	Löschen
+	Borrar
+	Suppr.
+	Apagar
+Usuń obraz
+	Remove the picture
+	Bild entfernen
+	Quitar la imagen
+	Retirer l'image
+	Remover a imagem
+Utworzyć folder?
+	Create a folder?
+	Ordner erstellen?
+	¿Crear una carpeta?
+	Créer un dossier ?
+	Criar uma pasta?
+Utworzyć nowy plik?
+	Create a new file?
+	Neue Datei erstellen?
+	¿Crear un archivo nuevo?
+	Créer un nouveau fichier ?
+	Criar um ficheiro novo?
+Witaj! Zrób trzy rzeczy:\n  1. Uruchom AgentXP-Serwer na komputerze z Windows 11.\n  2. Kliknij Serwery..., wybierz go z listy i wpisz kod parowania z jego okna.\n  3. Po lewej dodaj foldery, które agent ma widzieć.\n
+	Welcome! Do three things:\n  1. Start AgentXP-Serwer on the Windows 11 computer.\n  2. Click Servers..., pick it from the list and enter the pairing code from its window.\n  3. On the left, add the folders the agent should see.\n
+	Willkommen! Drei Schritte:\n  1. Starten Sie AgentXP-Serwer auf dem Windows-11-Computer.\n  2. Klicken Sie auf Server..., wählen Sie ihn aus der Liste und geben Sie den Kopplungscode aus seinem Fenster ein.\n  3. Fügen Sie links die Ordner hinzu, die der Agent sehen soll.\n
+	¡Bienvenido! Haz tres cosas:\n  1. Inicia AgentXP-Serwer en el equipo con Windows 11.\n  2. Haz clic en Servidores..., elígelo en la lista y escribe el código de emparejamiento de su ventana.\n  3. A la izquierda añade las carpetas que el agente debe ver.\n
+	Bienvenue ! Trois étapes :\n  1. Lancez AgentXP-Serwer sur l'ordinateur Windows 11.\n  2. Cliquez sur Serveurs..., choisissez-le dans la liste et saisissez le code d'association de sa fenêtre.\n  3. À gauche, ajoutez les dossiers que l'agent doit voir.\n
+	Bem-vindo! Faça três coisas:\n  1. Abra o AgentXP-Serwer no computador com Windows 11.\n  2. Clique em Servidores..., escolha-o na lista e escreva o código de emparelhamento da janela dele.\n  3. À esquerda, junte as pastas que o agente deve ver.\n
+Wybierz folder, który agent ma widzieć:
+	Choose a folder the agent should see:
+	Ordner auswählen, den der Agent sehen soll:
+	Elige una carpeta que el agente deba ver:
+	Choisissez un dossier que l'agent doit voir :
+	Escolha uma pasta que o agente deve ver:
+Wybierz serwer i wpisz jego kod parowania:
+	Choose a server and enter its pairing code:
+	Server auswählen und Kopplungscode eingeben:
+	Elige un servidor y escribe su código de emparejamiento:
+	Choisissez un serveur et saisissez son code d'association :
+	Escolha um servidor e escreva o código de emparelhamento:
+Wycinek
+	Snip
+	Ausschnitt
+	Recorte
+	Capture
+	Recorte
+Wyjaśnij prostym językiem
+	Explain in plain words
+	Einfach erklären
+	Explicar con palabras simples
+	Expliquer simplement
+	Explicar de forma simples
+Wysyłam mu nową.
+	Sending it the new one.
+	Die neue wird gesendet.
+	Le envío la nueva.
+	Envoi de la nouvelle.
+	A enviar a nova.
+Wyślij
+	Send
+	Senden
+	Enviar
+	Envoyer
+	Enviar
+Za duże na kopię, poszukaj w Koszu: {0}
+	Too big for a copy, look in the Recycle Bin: {0}
+	Zu groß für eine Kopie, bitte im Papierkorb nachsehen: {0}
+	Demasiado grande para copiarlo, mira en la Papelera: {0}
+	Trop gros pour une copie, regardez dans la Corbeille : {0}
+	Demasiado grande para copiar, procure na Reciclagem: {0}
+Zainstalować wersję {0}? Serwer uruchomi się ponownie, a stare komputery połączą się same i zaproponują aktualizację u siebie.
+	Install version {0}? The server will restart, and the old computers will reconnect by themselves and offer their own update.
+	Version {0} installieren? Der Server startet neu, die alten Computer verbinden sich von selbst wieder und bieten ihr eigenes Update an.
+	¿Instalar la versión {0}? El servidor se reiniciará; los equipos antiguos se conectarán solos y ofrecerán su propia actualización.
+	Installer la version {0} ? Le serveur redémarrera, les anciens ordinateurs se reconnecteront seuls et proposeront leur propre mise à jour.
+	Instalar a versão {0}? O servidor vai reiniciar; os computadores antigos voltam a ligar-se sozinhos e propõem a sua própria atualização.
+Zainstaluj / zaloguj Claude
+	Install / sign in Claude
+	Claude einrichten
+	Instalar / conectar Claude
+	Installer / connecter Claude
+	Instalar / ligar Claude
+Zainstaluj {0}
+	Install {0}
+	{0} installieren
+	Instalar {0}
+	Installer {0}
+	Instalar {0}
+Zapisuję
+	Writing
+	Schreibe
+	Guardando
+	Écriture
+	A guardar
+Zapisz
+	Save
+	Speichern
+	Guardar
+	Enregistrer
+	Guardar
+Zapora: dodano zgodę dla sieci lokalnej.
+	Firewall: local network access was allowed.
+	Firewall: Zugriff aus dem lokalen Netzwerk wurde erlaubt.
+	Cortafuegos: se permitió el acceso desde la red local.
+	Pare-feu : accès depuis le réseau local autorisé.
+	Firewall: acesso a partir da rede local permitido.
+Zapora: nie udało się dodać reguły.
+	Firewall: the rule could not be added.
+	Firewall: Die Regel konnte nicht hinzugefügt werden.
+	Cortafuegos: no se pudo añadir la regla.
+	Pare-feu : impossible d'ajouter la règle.
+	Firewall: não foi possível adicionar a regra.
+Zatrzymano.
+	Stopped.
+	Angehalten.
+	Detenido.
+	Arrêté.
+	Parado.
+Zaznacz fragment ekranu i dołącz go do wiadomości
+	Select a part of the screen and attach it to the message
+	Einen Teil des Bildschirms auswählen und an die Nachricht anhängen
+	Selecciona una parte de la pantalla y adjúntala al mensaje
+	Sélectionner une partie de l'écran et la joindre au message
+	Selecione uma parte do ecrã e junte-a à mensagem
+Zaznacz myszą fragment ekranu. Esc = rezygnacja.
+	Select a part of the screen with the mouse. Esc = cancel.
+	Mit der Maus einen Teil des Bildschirms auswählen. Esc = abbrechen.
+	Selecciona con el ratón una parte de la pantalla. Esc = cancelar.
+	Sélectionnez une partie de l'écran avec la souris. Échap = annuler.
+	Selecione com o rato uma parte do ecrã. Esc = cancelar.
+Zaznacz serwer na liście albo wpisz jego adres.
+	Select a server on the list or enter its address.
+	Wählen Sie einen Server aus der Liste oder geben Sie seine Adresse ein.
+	Selecciona un servidor de la lista o escribe su dirección.
+	Sélectionnez un serveur dans la liste ou saisissez son adresse.
+	Selecione um servidor na lista ou escreva o endereço dele.
+Zezwól
+	Allow
+	Erlauben
+	Permitir
+	Autoriser
+	Permitir
+Zezwól na wszystkie zapisy w tej odpowiedzi
+	Allow all writes in this answer
+	Alle Schreibvorgänge dieser Antwort erlauben
+	Permitir todos los cambios de esta respuesta
+	Autoriser toutes les écritures de cette réponse
+	Permitir todas as gravações desta resposta
+Zgody na tym komputerze:
+	Permissions on this computer:
+	Erlaubnis auf diesem Computer:
+	Permisos en este equipo:
+	Autorisations sur ce PC :
+	Autorizações neste computador:
+Zmieniam
+	Editing
+	Ändere
+	Modificando
+	Modification
+	A alterar
+Zmienić istniejący plik?
+	Change an existing file?
+	Vorhandene Datei ändern?
+	¿Cambiar un archivo existente?
+	Modifier un fichier existant ?
+	Alterar um ficheiro existente?
+Zmień dostęp
+	Change access
+	Zugriff ändern
+	Otro acceso
+	Autre accès
+	Mudar acesso
+Zmień nazwę
+	Rename
+	Umbenennen
+	Renombrar
+	Renommer
+	Mudar nome
+Zły kod parowania.
+	Wrong pairing code.
+	Falscher Kopplungscode.
+	Código de emparejamiento incorrecto.
+	Mauvais code d'association.
+	Código de emparelhamento errado.
+agent odpowiada już na inną wiadomość w tej rozmowie.
+	the agent is already answering another message in this conversation.
+	der Agent beantwortet bereits eine andere Nachricht in dieser Unterhaltung.
+	el agente ya está respondiendo a otro mensaje de esta conversación.
+	l'agent répond déjà à un autre message de cette conversation.
+	o agente já está a responder a outra mensagem desta conversa.
+brak
+	none
+	keine
+	ninguno
+	aucun
+	nenhum
+brak sieci
+	no network
+	kein Netzwerk
+	sin red
+	pas de réseau
+	sem rede
+jest nowa wersja {0}
+	new version {0} available
+	neue Version {0} verfügbar
+	hay una versión nueva, {0}
+	nouvelle version {0} disponible
+	há uma nova versão, {0}
+kod zapisany
+	code saved
+	Code gespeichert
+	código guardado
+	code enregistré
+	código guardado
+nie udało się zapisać obrazu ({0})
+	the picture could not be saved ({0})
+	das Bild konnte nicht gespeichert werden ({0})
+	no se pudo guardar la imagen ({0})
+	impossible d'enregistrer l'image ({0})
+	não foi possível guardar a imagem ({0})
+nie udało się: {0}
+	failed: {0}
+	fehlgeschlagen: {0}
+	no se pudo: {0}
+	échec : {0}
+	falhou: {0}
+obraz
+	picture
+	Bild
+	imagen
+	image
+	imagem
+odpowiedź
+	answered
+	Antwort
+	respuesta
+	réponse
+	resposta
+plik {0} ma inny numer wersji niż wydanie.
+	the file {0} has a different version number than the release.
+	die Datei {0} hat eine andere Versionsnummer als die Veröffentlichung.
+	el archivo {0} tiene un número de versión distinto al publicado.
+	le fichier {0} a un autre numéro de version que la publication.
+	o ficheiro {0} tem um número de versão diferente do publicado.
+potrzebny kod
+	code needed
+	Code nötig
+	falta el código
+	code requis
+	falta o código
+połączony
+	connected
+	verbunden
+	conectado
+	connecté
+	ligado
+pracuje...
+	working...
+	arbeitet...
+	trabaja...
+	travaille...
+	trabalha...
+przenieść z powrotem {0}
+	move back {0}
+	zurückverschieben: {0}
+	devolver a su sitio {0}
+	remettre en place {0}
+	mover de volta {0}
+przysłany plik jest uszkodzony.
+	the received file is damaged.
+	die empfangene Datei ist beschädigt.
+	el archivo recibido está dañado.
+	le fichier reçu est endommagé.
+	o ficheiro recebido está danificado.
+przywrócić {0}
+	restore {0}
+	wiederherstellen: {0}
+	restaurar {0}
+	rétablir {0}
+	repor {0}
+pyta
+	asks
+	fragt
+	pregunta
+	demande
+	pergunta
+rozłączony
+	disconnected
+	getrennt
+	desconectado
+	déconnecté
+	desligado
+stary komputer
+	old computer
+	alter Computer
+	equipo antiguo
+	ancien ordinateur
+	computador antigo
+stary komputer jest rozłączony.
+	the old computer is disconnected.
+	der alte Computer ist nicht verbunden.
+	el equipo antiguo está desconectado.
+	l'ancien ordinateur est déconnecté.
+	o computador antigo está desligado da rede.
+suma kontrolna pliku {0} się nie zgadza.
+	the checksum of the file {0} does not match.
+	die Prüfsumme der Datei {0} stimmt nicht.
+	la suma de comprobación del archivo {0} no coincide.
+	la somme de contrôle du fichier {0} ne correspond pas.
+	a soma de verificação do ficheiro {0} não coincide.
+tylko odczyt
+	read only
+	nur lesen
+	solo leer
+	lecture
+	só leitura
+usunąć pusty folder {0}
+	remove the empty folder {0}
+	leeren Ordner entfernen: {0}
+	eliminar la carpeta vacía {0}
+	supprimer le dossier vide {0}
+	eliminar a pasta vazia {0}
+usunąć utworzone {0}
+	delete the created {0}
+	Erstelltes löschen: {0}
+	eliminar lo creado: {0}
+	supprimer l'élément créé {0}
+	eliminar o que foi criado: {0}
+w folderze: {0}
+	in folder: {0}
+	im Ordner: {0}
+	en la carpeta: {0}
+	dans le dossier : {0}
+	na pasta: {0}
+w wydaniu {0} brakuje pliku {1}.
+	the release {0} lacks the file {1}.
+	in der Veröffentlichung {0} fehlt die Datei {1}.
+	en la versión {0} falta el archivo {1}.
+	il manque le fichier {1} dans la version {0}.
+	na versão {0} falta o ficheiro {1}.
+zapis i odczyt
+	read and write
+	Vollzugriff
+	leer y escribir
+	lecture/écriture
+	ler e escrever
+{0} (stary komputer)
+	{0} (old computer)
+	{0} (alter Computer)
+	{0} (equipo antiguo)
+	{0} (ancien ordinateur)
+	{0} (computador antigo)
+Łączenie z {0}...
+	Connecting to {0}...
+	Verbinde mit {0}...
+	Conectando a {0}...
+	Connexion à {0}...
+	A ligar a {0}...
+Łączenie...
+	Connecting...
+	Verbinde...
+	Conectando...
+	Connexion...
+	A ligar...
+Żaden komputer nie był połączony
+	No computer has been connected yet
+	Noch kein Computer war verbunden
+	Aún no se ha conectado ningún equipo
+	Aucun ordinateur ne s'est encore connecté
+	Ainda nenhum computador foi ligado
