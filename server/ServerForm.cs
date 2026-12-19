@@ -71,7 +71,7 @@ namespace AgentXP
         Action<Msg> viewer;
 
         volatile bool claudeReady; // zalogowany i podał listę modeli
-        readonly Button update = new Button();
+        readonly Button update = new Button(), screen = new Button();
         readonly Label updateInfo = new Label();
         const string Title = "AgentXP-Serwer " + App.Version;
 
@@ -201,13 +201,20 @@ namespace AgentXP
             pcs.SetBounds(108, 8, 280, 24);
             pcs.SelectedIndexChanged += delegate { if (pcs.SelectedItem != null) ShowBook(((PcItem)pcs.SelectedItem).Book); };
             chatPage.Controls.Add(pcs);
-            offline.SetBounds(398, 12, 520, 18);
+            screen.Text = L.T("Ekran");
+            screen.SetBounds(806, 6, 116, 27);
+            screen.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            new ToolTip().SetToolTip(screen, L.T("Pokazuje ekran starego komputera, po zgodzie przy tamtym komputerze"));
+            screen.Click += delegate { ShowScreen(); };
+            chatPage.Controls.Add(screen);
+            offline.SetBounds(398, 12, 400, 18);
             offline.ForeColor = Color.Firebrick;
             chatPage.Controls.Add(offline);
             panel = new ChatPanel(ChatPanel.FromServer, Font, 0);
             panel.SetBounds(0, 38, 932, 572);
             panel.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             panel.SetOnline(false);
+            screen.Enabled = false;
             offline.Text = L.T("Żaden komputer nie był połączony");
             panel.Post = m =>
             {
@@ -221,6 +228,14 @@ namespace AgentXP
             chatPage.Controls.Add(panel);
         }
 
+        void ShowScreen()
+        {
+            if (book == null) return;
+            var f = Application.OpenForms.OfType<ScreenForm>().FirstOrDefault(x => x.Book == book);
+            if (f == null) { f = new ScreenForm(book); f.Show(); }
+            f.Activate();
+        }
+
         void ShowBook(Book b)
         {
             if (b != book)
@@ -232,6 +247,7 @@ namespace AgentXP
                 b.Attach(viewer);
             }
             panel.SetOnline(b.Online);
+            screen.Enabled = b.Online;
             offline.Text = b.Online ? "" : L.T("Komputer rozłączony, można tylko czytać");
         }
 

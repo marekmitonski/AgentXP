@@ -29,6 +29,7 @@ Nie ma instalatora, każdy program to jeden plik.
 - uruchamia polecenia i programy na starym komputerze, po Twojej zgodzie
 - trudniejsze pliki (PDF, Office) pobiera na Windows 11, tam je obrabia i odsyła wynik
 - szuka informacji w internecie, także gdy stary komputer nie ma do niego dostępu
+- na Twoją prośbę ogląda ekran starego komputera, np. żeby odczytać komunikat błędu
 - zna Twoje stałe instrukcje dla danego komputera, np. gdzie są faktury i czego nie ruszać
 
 **Rozmowa na dwóch komputerach**
@@ -39,6 +40,7 @@ Nie ma instalatora, każdy program to jeden plik.
 
 **Kontrola i wygoda**
 - agent widzi tylko wskazane foldery, a o zgodę na polecenia i usuwanie pyta na starym komputerze
+- na Windows 11 można podejrzeć ekran starego komputera, po zgodzie przy tamtym komputerze
 - przycisk **Wyjaśnij prostym językiem** mówi przed zgodą, co dana operacja zrobi i czy jest ryzykowna
 - przycisk **Cofnij zmiany** przywraca pliki sprzed ostatniej odpowiedzi agenta
 - serwery w sieci widać na liście, a połączenie wymaga kodu parowania i jest szyfrowane
@@ -119,6 +121,9 @@ Pisz na dole okna i naciśnij Enter (Shift+Enter to nowa linia). Na pole tekstow
 - **Cofnij zmiany**: przywraca zmienione, przeniesione i usunięte pliki oraz usuwa utworzone, po potwierdzeniu na starym komputerze. Kolejne kliknięcie cofa
   wcześniejszą odpowiedź. Pomija pliki, które ktoś później zmienił, oraz większe niż 50 MB. Nie cofa skutków poleceń i programów.
   Działa do zamknięcia programu na starym komputerze.
+- **Ekran** (na serwerze, w zakładce **Rozmowy**): pokazuje ekran starego komputera, odświeżany mniej więcej co sekundę. To sam podgląd, bez sterowania.
+  Na starym komputerze trzeba się za każdym razem zgodzić. Przez cały czas widać tam czerwony pasek z przyciskiem **Przerwij**.
+- **Agent i ekran**: napisz np. „wyskoczył mi błąd, co to?”. Agent zrobi zrzut ekranu po Twojej zgodzie, a okno AgentXP na ten moment zniknie.
 - O zgodę program pyta zawsze na starym komputerze, także gdy polecenie napisano na Windows 11.
 - Każda rozmowa ma swój **model**. Lista pochodzi z zalogowanego konta, a przy odpowiedzi widać, który model jej udzielił.
 - Rozmowy są zapisane na serwerze w `%APPDATA%\AgentXP\rozmowy`.
@@ -128,6 +133,8 @@ Pisz na dole okna i naciśnij Enter (Shift+Enter to nowa linia). Na pole tekstow
 - Agent widzi tylko dodane foldery. Każdy może być „zapis i odczyt” albo „tylko odczyt”. Pilnuje tego stary komputer, nie serwer.
 - Domyślnie klient pyta o zgodę na uruchomienie polecenia i na usunięcie. Można też włączyć pytanie o każdą zmianę.
 - **Zatwierdzone polecenie może sięgnąć poza udostępnione foldery**, dlatego czytaj je przed kliknięciem „Zezwól”.
+- Zrzut ekranu zrobiony przez agenta trafia do Claude razem ze wszystkim, co widać, także spoza udostępnionych folderów.
+  Przy ustawieniu „Nie pytaj o nic” agent robi zrzuty bez pytania. Podgląd przyciskiem **Ekran** nie trafia do Claude i zawsze wymaga zgody.
 - „Wyjaśnij prostym językiem” to opinia AI, która może się mylić. Nie zastępuje zgody i niczego sama nie zatwierdza.
 - Usunięte pliki trafiają do Kosza. Poprzednie wersje nadpisanych plików (do 50 MB) są w `%APPDATA%\AgentXP\kopie`. Ten folder nie czyści się sam.
 - Nazwę i adres serwera widzi każdy w sieci lokalnej, ale połączyć się można tylko z kodem parowania.

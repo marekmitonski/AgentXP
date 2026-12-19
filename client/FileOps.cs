@@ -23,12 +23,14 @@ namespace AgentXP
     public class Turn
     {
         public readonly string Thread;
-        public volatile bool Cancelled, WritesAllowed;
+        public volatile bool Cancelled, WritesAllowed, ScreenAllowed;
         internal readonly List<Process> Running = new List<Process>();
         internal readonly Journal Journal = new Journal(); // do cofania
         internal readonly Dictionary<string, string> Uploads = new Dictionary<string, string>();
         public Turn(string thread) { Thread = thread; }
     }
+
+    public delegate byte[] ScreenHandler();
 
     public class OpError : Exception { public OpError(string m) : base(m) { } }
 
@@ -37,6 +39,7 @@ namespace AgentXP
         public const int AskAll = 0, AskDangerous = 1, AskNever = 2;
 
         public ApproveHandler Approve;          // pokazuje okno z pytaniem
+        public ScreenHandler TakeScreen;        // zrzut dla agenta
         public volatile int Mode = AskDangerous;
 
         List<Share> shares = new List<Share>();
@@ -119,6 +122,12 @@ namespace AgentXP
                 case "copy": MoveOrCopy(q, false); break;
                 case "find": Find(q, r); break;
                 case "run": Run(q, r); break;
+                case "screen":
+                    if (TakeScreen == null) throw new OpError("Zrzut ekranu jest niedostępny.");
+                    if (Mode != AskNever && !turn.ScreenAllowed)
+                        Ask("screen", L.T("Pokazać agentowi zrzut ekranu?") + "\r\n\r\n" + L.T("Do Claude trafi wszystko, co jest teraz na ekranie, także spoza udostępnionych folderów."));
+                    r.Set("data", TakeScreen());
+                    break;
                 default: throw new OpError("Nieznana operacja: " + q.Str("op"));
             }
         }

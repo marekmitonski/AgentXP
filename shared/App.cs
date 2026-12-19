@@ -11,7 +11,7 @@ namespace AgentXP
 {
     public static class App
     {
-        public const string Version = "1.5.0"; // trzecią liczbę nadaje GitHub przy wydaniu (.github/workflows/wydanie.yml)
+        public const string Version = "1.6.0"; // trzecią liczbę nadaje GitHub przy wydaniu (.github/workflows/wydanie.yml)
 
         /// Czy a jest nowsza niż b. Nieczytelny numer nigdy nie jest nowszy.
         public static bool Newer(string a, string b)

@@ -17,22 +17,16 @@ namespace AgentXP
         /// Na chwilę ukrywa okno programu, żeby nie zasłaniało ekranu. Zwraca null, gdy użytkownik zrezygnował.
         public static Bitmap Take(Form owner)
         {
-            bool hide = OldWindows.Is9x; // przezroczystość okien jest dopiero od Windows 2000
-            double opacity = owner.Opacity;
-            Rectangle r = SystemInformation.VirtualScreen; // wszystkie monitory
-            if (hide) owner.Hide(); else owner.Opacity = 0;
             try
             {
-                Application.DoEvents();
-                Thread.Sleep(300); // system musi odmalować to, co było pod oknem
-                using (Bitmap shot = new Bitmap(r.Width, r.Height, PixelFormat.Format32bppRgb))
+                return ScreenShare.Behind(owner, delegate
                 {
-                    using (Graphics g = Graphics.FromImage(shot)) g.CopyFromScreen(r.Location, Point.Empty, r.Size);
-                    using (Snip s = new Snip(shot, r))
+                    using (Bitmap shot = ScreenShare.Shot())
+                    using (Snip s = new Snip(shot, SystemInformation.VirtualScreen))
                         return s.ShowDialog() == DialogResult.OK ? shot.Clone(s.sel, PixelFormat.Format24bppRgb) : null;
-                }
+                });
             }
-            finally { if (hide) owner.Show(); else owner.Opacity = opacity; owner.Activate(); }
+            finally { owner.Activate(); }
         }
 
         Snip(Bitmap shot, Rectangle area)

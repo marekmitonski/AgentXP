@@ -16,7 +16,7 @@ namespace AgentXP
         public const int MaxBytes = 3 * 1024 * 1024;    // po zakodowaniu base64 poniżej limitu 5 MB
         const int MaxSide = 2000;
 
-        static Bitmap Scale(Image i, int max)
+        public static Bitmap Scale(Image i, int max)
         {
             double k = Math.Min(1.0, (double)max / Math.Max(i.Width, i.Height));
             Bitmap b = new Bitmap(Math.Max(1, (int)(i.Width * k)), Math.Max(1, (int)(i.Height * k)), PixelFormat.Format24bppRgb);
@@ -30,7 +30,7 @@ namespace AgentXP
             return b;
         }
 
-        static byte[] Jpeg(Image i, long quality)
+        public static byte[] Jpeg(Image i, long quality)
         {
             foreach (ImageCodecInfo c in ImageCodecInfo.GetImageEncoders())
                 if (c.MimeType == "image/jpeg")

@@ -1,0 +1,170 @@
+// Ekran tego komputera: podgląd na serwerze (zawsze po zgodzie, z widocznym paskiem) i zrzut dla agenta.
+// Na każde "look" z serwera odpowiada dokładnie jedno "frame", więc wolny komputer sam wyznacza tempo.
+using System;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.Threading;
+using System.Windows.Forms;
+
+namespace AgentXP
+{
+    delegate Bitmap ShotHandler();
+
+    class ScreenShare
+    {
+        const int MaxSide = 1600;
+
+        readonly Form owner;
+        readonly ClientCore core;
+        bool asking, refused;
+        volatile bool on;
+        bool wanted;      // serwer nadal czeka
+        byte[] last;      // żeby nie wysyłać drugi raz tego samego
+        Banner banner;
+
+        public ScreenShare(Form owner, ClientCore core) { this.owner = owner; this.core = core; }
+
+        public static Bitmap Shot()
+        {
+            Rectangle r = SystemInformation.VirtualScreen; // wszystkie monitory
+            Bitmap b = new Bitmap(r.Width, r.Height, PixelFormat.Format32bppRgb);
+            try { using (Graphics g = Graphics.FromImage(b)) g.CopyFromScreen(r.Location, Point.Empty, r.Size); }
+            catch { b.Dispose(); throw; }
+            return b;
+        }
+
+        /// Na chwilę ukrywa okno programu, żeby nie zasłaniało ekranu.
+        public static Bitmap Behind(Form owner, ShotHandler take)
+        {
+            bool hide = OldWindows.Is9x; // przezroczystość okien jest dopiero od Windows 2000
+            double opacity = owner.Opacity;
+            if (hide) owner.Hide(); else owner.Opacity = 0;
+            try
+            {
+                Application.DoEvents();
+                Thread.Sleep(300); // system musi odmalować to, co było pod oknem
+                return take();
+            }
+            finally { if (hide) owner.Show(); else owner.Opacity = opacity; }
+        }
+
+        /// Zrzut dla agenta. Wywoływane z wątku operacji, zgoda jest już sprawdzona.
+        public byte[] ForAgent()
+        {
+            byte[] r = null;
+            Exception error = null;
+            owner.Invoke(new MethodInvoker(delegate
+            {
+                try { using (Bitmap b = Behind(owner, Shot)) r = Pictures.Prepare(b); }
+                catch (Exception e) { error = e; }
+            }));
+            if (error != null) throw new OpError("Nie udało się odczytać ekranu (może jest zablokowany): " + error.Message);
+            return r;
+        }
+
+        // ---------- podgląd (wszystko poza zrzutem w wątku okna) ----------
+
+        public void Look(Msg m, string server)
+        {
+            wanted = true;
+            if (m.Num("start") == 1) { refused = false; last = null; }
+            if (refused) { Refuse(); return; }
+            if (on) { Send(); return; }
+            if (asking) return;
+            asking = true;
+            DialogResult r;
+            try
+            {
+                r = MessageBox.Show(owner, L.F("Pokazywać ekran tego komputera na komputerze {0}?\n\nBędzie widać wszystko, także rzeczy spoza udostępnionych folderów. Podgląd można w każdej chwili przerwać.", server),
+                    "AgentXP", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2, (MessageBoxOptions)0x40000); // MB_TOPMOST
+            }
+            finally { asking = false; }
+            if (!wanted) return; // w międzyczasie zamknięto podgląd albo zerwało się połączenie
+            if (r != DialogResult.Yes) { refused = true; Refuse(); return; }
+            on = true;
+            banner = new Banner(L.F("Ekran jest oglądany z komputera {0}", server), delegate { refused = true; Hide(); });
+            banner.Show();
+            Send();
+        }
+
+        /// Serwer zamknął podgląd albo nie ma połączenia.
+        public void End() { wanted = false; Hide(); }
+
+        void Hide()
+        {
+            on = false;
+            last = null;
+            if (banner != null) { banner.Close(); banner = null; }
+        }
+
+        void Refuse() { core.Send(new Msg("frame").Set("state", "no")); }
+
+        void Send()
+        {
+            Thread t = new Thread(delegate()
+            {
+                Msg m = new Msg("frame");
+                try
+                {
+                    byte[] j;
+                    using (Bitmap b = Shot())
+                    {
+                        Rectangle area = SystemInformation.VirtualScreen;
+                        using (Graphics g = Graphics.FromImage(b))
+                            Cursors.Arrow.Draw(g, new Rectangle(Cursor.Position.X - area.X, Cursor.Position.Y - area.Y, 32, 32));
+                        if (Math.Max(b.Width, b.Height) <= MaxSide) j = Pictures.Jpeg(b, 70);
+                        else using (Bitmap s = Pictures.Scale(b, MaxSide)) j = Pictures.Jpeg(s, 70);
+                    }
+                    if (Same(j, last)) m.Set("state", "same"); else m.Set("state", "ok").Set("data", j);
+                    last = j;
+                }
+                catch (Exception) { m.Set("state", "error"); last = null; } // zablokowany ekran, wygaszacz z hasłem
+                if (on) core.Send(m); else Refuse();
+            });
+            t.IsBackground = true;
+            t.Priority = ThreadPriority.BelowNormal; // podgląd nie może przeszkadzać w pracy
+            t.Start();
+        }
+
+        static bool Same(byte[] a, byte[] b)
+        {
+            if (b == null || a.Length != b.Length) return false;
+            for (int i = 0; i < a.Length; i++) if (a[i] != b[i]) return false;
+            return true;
+        }
+
+        /// Pasek na górze ekranu, widoczny przez cały czas podglądu. Nie zabiera innym programom klawiatury.
+        class Banner : Form
+        {
+            public Banner(string text, MethodInvoker stop)
+            {
+                Font = new Font("Tahoma", 8.25f, FontStyle.Bold);
+                FormBorderStyle = FormBorderStyle.None;
+                StartPosition = FormStartPosition.Manual;
+                ShowInTaskbar = false;
+                BackColor = Color.Firebrick;
+                Label l = new Label();
+                l.Text = text;
+                l.ForeColor = Color.White;
+                l.AutoSize = true;
+                l.Location = new Point(10, 8);
+                Controls.Add(l);
+                Button b = new Button();
+                b.Text = L.T("Przerwij");
+                b.BackColor = SystemColors.Control;
+                b.SetBounds(l.Right + 10, 3, 96, 24);
+                b.Click += delegate { stop(); };
+                Controls.Add(b);
+                Rectangle s = Screen.PrimaryScreen.WorkingArea;
+                Size = new Size(b.Right + 4, 30);
+                Location = new Point(s.X + (s.Width - Width) / 2, s.Y);
+            }
+
+            protected override bool ShowWithoutActivation { get { return true; } }
+            protected override CreateParams CreateParams
+            {
+                get { CreateParams p = base.CreateParams; p.ExStyle |= 0x08000008; return p; } // WS_EX_TOPMOST, WS_EX_NOACTIVATE
+            }
+        }
+    }
+}

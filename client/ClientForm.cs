@@ -39,6 +39,7 @@ namespace AgentXP
         string offered = ""; // wersja, o którą już zapytano
         readonly ComboBox language = new ComboBox();
         string languageCode;
+        readonly ScreenShare screen;
         MsgHandler onExplained;
         bool online, loading = true;
 
@@ -66,6 +67,8 @@ namespace AgentXP
             core.OnStatus = delegate(string t, bool c) { Ui(delegate { SetStatus(t, c); }); };
             core.OnMessage = delegate(Msg m) { Ui(delegate { FromServer(m); }); };
             core.Ops.Approve = Approve;
+            screen = new ScreenShare(this, core);
+            core.Ops.TakeScreen = screen.ForAgent;
 
             Shown += delegate
             {
@@ -166,7 +169,7 @@ namespace AgentXP
             mode.SelectedIndexChanged += delegate
             {
                 if (!loading && mode.SelectedIndex == FileOps.AskNever && MessageBox.Show(this,
-                    L.T("Agent będzie mógł bez pytania uruchamiać na tym komputerze dowolne polecenia, także poza udostępnionymi folderami.\n\nNa pewno?"),
+                    L.T("Agent będzie mógł bez pytania uruchamiać na tym komputerze dowolne polecenia, także poza udostępnionymi folderami, oraz oglądać ekran.\n\nNa pewno?"),
                     "AgentXP", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
                 {
                     mode.SelectedIndex = FileOps.AskDangerous;
@@ -283,7 +286,9 @@ namespace AgentXP
             status.ForeColor = c ? Color.Green : Color.Firebrick;
             online = c;
             panel.SetOnline(c);
-            if (!c) CloseDialog(null);
+            if (c) return;
+            CloseDialog(null);
+            screen.End();
         }
 
         // ---------- rozmowa ----------
@@ -302,6 +307,8 @@ namespace AgentXP
             if (m.Type == "hello") { Greeted(m); return; }
             if (m.Type == "update") { OfferUpdate(m.Str("version"), m.Bytes("data")); return; }
             if (m.Type == "explained") { if (onExplained != null) onExplained(m); return; }
+            if (m.Type == "look") { screen.Look(m, saved[0].Name); return; }
+            if (m.Type == "lookend") { screen.End(); return; }
             if (m.Type == "undo") { UndoChanges(m.Str("thread")); return; }
             if (m.Type == "cancel" || m.Type == "done")
             {
@@ -366,7 +373,7 @@ namespace AgentXP
         {
             lock (approveLock) // jedno okno naraz
             {
-                if (kind == "write" && turn.WritesAllowed) return true;
+                if (kind == "write" && turn.WritesAllowed || kind == "screen" && turn.ScreenAllowed) return true;
                 if (turn.Cancelled) return false;
                 bool ok = false;
                 try { Invoke(new MethodInvoker(delegate { ok = ShowApproval(turn, kind, text); })); }
@@ -422,9 +429,9 @@ namespace AgentXP
                 Button yes = new Button(), all = new Button(), no = new Button();
                 Place(yes, L.T("Zezwól"), 10, 246, 90, 26, BL);
                 yes.DialogResult = DialogResult.Yes;
-                Place(all, L.T("Zezwól na wszystkie zapisy w tej odpowiedzi"), 106, 246, 300, 26, BL);
+                Place(all, kind == "screen" ? L.T("Zezwól na wszystkie zrzuty w tej odpowiedzi") : L.T("Zezwól na wszystkie zapisy w tej odpowiedzi"), 106, 246, 300, 26, BL);
                 all.DialogResult = DialogResult.Retry;
-                all.Visible = kind == "write";
+                all.Visible = kind == "write" || kind == "screen";
                 Place(no, L.T("Odmów"), 420, 246, 90, 26, BR);
                 no.DialogResult = DialogResult.No;
                 d.Controls.AddRange(new Control[] { t, explain, why, yes, all, no });
@@ -433,7 +440,8 @@ namespace AgentXP
                 openDialogThread = turn.Thread;
                 DialogResult r;
                 try { r = d.ShowDialog(this); } finally { openDialog = null; onExplained = null; }
-                if (r == DialogResult.Retry) turn.WritesAllowed = true;
+                if (r == DialogResult.Retry && kind == "screen") turn.ScreenAllowed = true;
+                else if (r == DialogResult.Retry) turn.WritesAllowed = true;
                 return !turn.Cancelled && (r == DialogResult.Yes || r == DialogResult.Retry);
             }
         }

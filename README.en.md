@@ -38,5 +38,7 @@ On Windows 98 and ME commands run through COMMAND.COM, so only simple commands a
 - The agent sees only the folders you add. The old computer enforces this and asks for permission before running commands and deleting files.
 - **An approved command can reach outside those folders**, so read it first. **Explain in plain words** gives an AI's opinion, which may be wrong.
 - **Undo changes** restores the files from before the agent's last answer. It cannot undo the effects of commands.
+- **Screen** on the server shows the old computer's screen (view only). It asks on the old computer every time and shows a red bar there while viewing.
+- When you ask about something on the screen, the agent can take a screenshot after you allow it. Everything visible is then sent to Claude.
 - The connection is encrypted with a key made from the pairing code. Do not expose port 47800 to the internet.
 - The content of files the agent reads is sent to Claude.

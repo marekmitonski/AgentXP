@@ -16,12 +16,12 @@ Adres
 	Dirección
 	Adresse
 	Endereço
-Agent będzie mógł bez pytania uruchamiać na tym komputerze dowolne polecenia, także poza udostępnionymi folderami.\n\nNa pewno?
-	The agent will be able to run any command on this computer without asking, also outside the shared folders.\n\nAre you sure?
-	Der Agent darf dann ohne Rückfrage beliebige Befehle auf diesem Computer ausführen, auch außerhalb der freigegebenen Ordner.\n\nSind Sie sicher?
-	El agente podrá ejecutar cualquier comando en este equipo sin preguntar, también fuera de las carpetas compartidas.\n\n¿Seguro?
-	L'agent pourra exécuter n'importe quelle commande sur cet ordinateur sans demander, même hors des dossiers partagés.\n\nÊtes-vous sûr ?
-	O agente poderá executar qualquer comando neste computador sem perguntar, também fora das pastas partilhadas.\n\nTem a certeza?
+Agent będzie mógł bez pytania uruchamiać na tym komputerze dowolne polecenia, także poza udostępnionymi folderami, oraz oglądać ekran.\n\nNa pewno?
+	The agent will be able to run any command on this computer without asking, also outside the shared folders, and look at the screen.\n\nAre you sure?
+	Der Agent darf dann ohne Rückfrage beliebige Befehle auf diesem Computer ausführen, auch außerhalb der freigegebenen Ordner, und den Bildschirm ansehen.\n\nSind Sie sicher?
+	El agente podrá ejecutar cualquier comando en este equipo sin preguntar, también fuera de las carpetas compartidas, y ver la pantalla.\n\n¿Seguro?
+	L'agent pourra exécuter n'importe quelle commande sur cet ordinateur sans demander, même hors des dossiers partagés, et regarder l'écran.\n\nÊtes-vous sûr ?
+	O agente poderá executar qualquer comando neste computador sem perguntar, também fora das pastas partilhadas, e ver o ecrã.\n\nTem a certeza?
 Agent może uruchamiać programy na tym komputerze (Windows 11)
 	The agent may run programs on this computer (Windows 11)
 	Der Agent darf Programme auf diesem Computer ausführen (Windows 11)
@@ -1276,3 +1276,81 @@ Uruchamiaj razem z Windows (w tle)
 	Iniciar con Windows (en segundo plano)
 	Démarrer avec Windows (en arrière-plan)
 	Iniciar com o Windows (em segundo plano)
+Ekran
+	Screen
+	Bildschirm
+	Pantalla
+	Écran
+	Ecrã
+Pokazuje ekran starego komputera, po zgodzie przy tamtym komputerze
+	Shows the old computer's screen, after permission is given on that computer
+	Zeigt den Bildschirm des alten Computers, nach Erlaubnis an jenem Computer
+	Muestra la pantalla del equipo antiguo, tras el permiso dado en ese equipo
+	Affiche l'écran de l'ancien ordinateur, après autorisation sur celui-ci
+	Mostra o ecrã do computador antigo, após autorização nesse computador
+Ekran komputera {0}
+	Screen of {0}
+	Bildschirm von {0}
+	Pantalla de {0}
+	Écran de {0}
+	Ecrã de {0}
+Komputer {0} jest rozłączony.
+	The computer {0} is disconnected.
+	Der Computer {0} ist nicht verbunden.
+	El equipo {0} está desconectado.
+	L'ordinateur {0} est déconnecté.
+	O computador {0} está desligado da rede.
+Nie ma zgody na podgląd. Żeby zapytać ponownie, zamknij to okno i otwórz je jeszcze raz.
+	Viewing is not permitted. To ask again, close this window and open it once more.
+	Die Ansicht wurde nicht erlaubt. Um erneut zu fragen, schließen Sie dieses Fenster und öffnen Sie es noch einmal.
+	No hay permiso para ver la pantalla. Para preguntar de nuevo, cierra esta ventana y vuelve a abrirla.
+	L'affichage n'est pas autorisé. Pour redemander, fermez cette fenêtre et ouvrez-la à nouveau.
+	Não há autorização para ver o ecrã. Para perguntar de novo, feche esta janela e volte a abri-la.
+Ekranu nie można teraz odczytać (np. jest zablokowany).
+	The screen cannot be read right now (e.g. it is locked).
+	Der Bildschirm kann gerade nicht gelesen werden (z. B. gesperrt).
+	Ahora no se puede leer la pantalla (p. ej. está bloqueada).
+	L'écran ne peut pas être lu pour l'instant (par ex. verrouillé).
+	Não é possível ler o ecrã agora (p. ex. está bloqueado).
+Ekran jest oglądany z komputera {0}
+	The screen is being viewed from {0}
+	Der Bildschirm wird von {0} aus angesehen
+	La pantalla se está viendo desde {0}
+	L'écran est regardé depuis {0}
+	O ecrã está a ser visto a partir de {0}
+Przerwij
+	Stop
+	Beenden
+	Detener
+	Arrêter
+	Parar
+Pokazywać ekran tego komputera na komputerze {0}?\n\nBędzie widać wszystko, także rzeczy spoza udostępnionych folderów. Podgląd można w każdej chwili przerwać.
+	Show this computer's screen on {0}?\n\nEverything will be visible, also things outside the shared folders. You can stop the viewing at any time.
+	Den Bildschirm dieses Computers auf {0} zeigen?\n\nAlles wird sichtbar sein, auch Dinge außerhalb der freigegebenen Ordner. Die Ansicht kann jederzeit beendet werden.
+	¿Mostrar la pantalla de este equipo en {0}?\n\nSe verá todo, también lo que está fuera de las carpetas compartidas. Puedes detenerlo en cualquier momento.
+	Afficher l'écran de cet ordinateur sur {0} ?\n\nTout sera visible, même ce qui est hors des dossiers partagés. Vous pouvez arrêter à tout moment.
+	Mostrar o ecrã deste computador em {0}?\n\nTudo ficará visível, também o que está fora das pastas partilhadas. Pode parar a qualquer momento.
+Pokazać agentowi zrzut ekranu?
+	Show the agent a screenshot?
+	Dem Agenten ein Bildschirmfoto zeigen?
+	¿Mostrar al agente una captura de pantalla?
+	Montrer une capture d'écran à l'agent ?
+	Mostrar ao agente uma captura do ecrã?
+Do Claude trafi wszystko, co jest teraz na ekranie, także spoza udostępnionych folderów.
+	Claude will receive everything that is on the screen now, also from outside the shared folders.
+	Claude erhält alles, was jetzt auf dem Bildschirm ist, auch von außerhalb der freigegebenen Ordner.
+	Claude recibirá todo lo que hay ahora en la pantalla, también de fuera de las carpetas compartidas.
+	Claude recevra tout ce qui est à l'écran maintenant, même hors des dossiers partagés.
+	O Claude receberá tudo o que está agora no ecrã, também de fora das pastas partilhadas.
+Zezwól na wszystkie zrzuty w tej odpowiedzi
+	Allow all screenshots in this answer
+	Alle Bildschirmfotos dieser Antwort erlauben
+	Permitir todas las capturas de esta respuesta
+	Autoriser toutes les captures de cette réponse
+	Permitir todas as capturas desta resposta
+Oglądam ekran
+	Looking at the screen
+	Sehe den Bildschirm an
+	Mirando la pantalla
+	Examen de l'écran
+	A ver o ecrã

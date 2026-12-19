@@ -168,6 +168,7 @@ namespace AgentXP
             Tool("copy_path", "Copy a file or folder within the old computer.", P, "*to|string|Full path of the copy"),
             Tool("run_command", "Run a cmd.exe command on the OLD computer and return its output. The user is normally asked for consent. Commands must exist on that Windows version.",
                 "*command|string|Command line", "cwd|string|Working folder (full path in a shared folder)", "timeout|integer|Seconds, default 120, max 1800"),
+            Tool("take_screenshot", "See the whole screen of the OLD computer as a picture (the AgentXP window is hidden for it). Use it when the user talks about something visible: an error message, a window, a program. The user is normally asked for consent."),
             Tool("ask_user", "Ask the user a question and wait for the answer. They see one button per option and can also type their own answer. Use it when you need a decision.",
                 "*question|string|The question, in the user's language", "*options|array|2 to 6 short ready answers"),
             Tool("copy_to_workspace", "Copy a file or a whole folder from the old computer into your workspace on the new computer, so the built-in tools can work on it.",
@@ -179,7 +180,7 @@ namespace AgentXP
         static readonly Dictionary<string, string> Labels = new Dictionary<string, string> {
             { "pc_info", "Sprawdzam komputer" }, { "list_dir", "Przeglądam" }, { "read_file", "Czytam" }, { "write_file", "Zapisuję" },
             { "edit_file", "Zmieniam" }, { "find_files", "Szukam w" }, { "make_dir", "Tworzę folder" }, { "delete_path", "Usuwam" },
-            { "move_path", "Przenoszę" }, { "copy_path", "Kopiuję" }, { "run_command", "Uruchamiam" },
+            { "move_path", "Przenoszę" }, { "copy_path", "Kopiuję" }, { "run_command", "Uruchamiam" }, { "take_screenshot", "Oglądam ekran" },
             { "copy_to_workspace", "Pobieram na Windows 11" }, { "copy_from_workspace", "Odsyłam z Windows 11" } };
 
         // ---------- wykonanie ----------
@@ -206,11 +207,6 @@ namespace AgentXP
                 catch (Exception e) { return new Obj { { "content", new object[] { Text("Error: " + e.Message) } }, { "isError", true } }; }
             string label;
             if (!Labels.TryGetValue(name, out label)) label = name;
-            label = L.T(label);
-            label = L.T(label);
-            label = L.T(label);
-            label = L.T(label);
-            label = L.T(label);
             label = L.T(label);
             agent.Say("info", "  " + label + (shown == "" ? "" : ": " + shown) + "\n");
             pc.Server.Write(pc.Name + " " + label + ": " + shown);
@@ -244,6 +240,7 @@ namespace AgentXP
                     var r = agent.Call(Op("run", "").Set("command", S(a, "command")).Set("cwd", S(a, "cwd")).Set("timeout", I(a, "timeout", 0)));
                     return Text((r.Num("timedout") == 1 ? "TIMED OUT, process killed" : "Exit code: " + r.Num("exit")) + "\n"
                         + Cut(Encoding.GetEncoding(pc.Oem).GetString(r.Bytes("data")).Replace("\r\n", "\n")));
+                case "take_screenshot": return Picture(agent.Call(Op("screen", "")).Bytes("data"));
                 case "copy_to_workspace": return Download(path, S(a, "local"));
                 case "copy_from_workspace": return Upload(S(a, "local"), path);
                 default: throw new IOException("Unknown tool: " + name);

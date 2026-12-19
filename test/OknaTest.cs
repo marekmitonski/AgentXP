@@ -50,6 +50,7 @@ namespace AgentXP
                 MethodInfo approve = typeof(ClientForm).GetMethod("ShowApproval", BindingFlags.NonPublic | BindingFlags.Instance);
                 approve.Invoke(main, new object[] { new Turn("x"), "write", L.T("Utworzyć nowy plik?") + "\r\n\r\nC:\\a.txt" });
                 Look(main);
+                if (code == "pl") AgentShot(main);
 #endif
                 typeof(ChatPanel).GetMethod("EditNotes", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(Find<ChatPanel>(main)[0], null);
                 t.Dispose();
@@ -58,6 +59,19 @@ namespace AgentXP
             Console.WriteLine(bad == 0 ? "Okna: wszystkie napisy się mieszczą (" + seen.Count + " okien dialogowych)." : "Okna: błędów " + bad);
             return bad;
         }
+
+#if !SERWER
+        /// Zrzut dla agenta robi wątek operacji, a okno na chwilę znika i ma wrócić.
+        static void AgentShot(Form main)
+        {
+            ScreenShare s = (ScreenShare)typeof(ClientForm).GetField("screen", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(main);
+            byte[] b = null;
+            System.Threading.Thread t = new System.Threading.Thread(delegate() { try { b = s.ForAgent(); } catch (Exception e) { Bad(e.Message); } });
+            t.Start();
+            while (t.IsAlive) { Application.DoEvents(); System.Threading.Thread.Sleep(20); }
+            if (b == null || Pictures.Kind(b) == "" || main.Opacity != 1 || !main.Visible) Bad("zrzut dla agenta");
+        }
+#endif
 
         static Form[] Arr() { Form[] r = new Form[Application.OpenForms.Count]; for (int i = 0; i < r.Length; i++) r[i] = Application.OpenForms[i]; return r; }
 

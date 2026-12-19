@@ -63,6 +63,7 @@ namespace AgentXP
         string NotesFile { get { return Path.Combine(dir, "instrukcje.txt"); } }
 
         public static string Root { get { return Path.Combine(Ini.Dir, "rozmowy"); } }
+        public ClientSession Pc { get { return pc; } }
         public bool Online { get { return pc != null; } }
         public bool Busy { get { lock (sync) return threads.Any(t => t.Busy); } }
 

@@ -281,6 +281,7 @@ namespace AgentXP
         readonly ConcurrentDictionary<string, Pending> pending = new ConcurrentDictionary<string, Pending>();
         readonly BlockingCollection<Msg> outbox = new BlockingCollection<Msg>();
         public Book Book;
+        public volatile Action<Msg> Frame; // otwarte okno podglądu ekranu
         volatile bool closed;
         int nextId;
 
@@ -326,6 +327,7 @@ namespace AgentXP
                     case "info": SetInfo(m); break;
                     case "pong": break;
                     case "explain": Explain(m); break;
+                    case "frame": { var f = Frame; if (f != null) f(m); break; }
                     default: Book.Handle(m, ChatPanel.FromPc, Post); break;
                 }
             }

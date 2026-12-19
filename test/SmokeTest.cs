@@ -94,12 +94,39 @@ namespace AgentXP
             Check("usunięcie do Kosza", Ok(Do(Op("delete", rw + "\\sub3"))) && !Directory.Exists(rw + "\\sub3"));
             Check("nie można usunąć udostępnionego folderu", !Ok(Do(Op("delete", rw))));
 
+            ScreenConsent();
             Undo(rw);
             Old9x(rw);
             Languages();
 
             Console.WriteLine(failed == 0 ? "Wszystko działa." : "Błędów: " + failed);
             return failed;
+        }
+
+        static void ScreenConsent()
+        {
+            int shots = 0;
+            ops.TakeScreen = delegate { shots++; return new byte[] { 1 }; };
+            answer = false;
+            Check("odmowa zrzutu ekranu", !Ok(Do(Op("screen", ""))) && asked == "screen" && shots == 0);
+            answer = true;
+            Check("zrzut ekranu po zgodzie", Ok(Do(Op("screen", ""))) && asked == "screen" && shots == 1);
+            ops.Mode = FileOps.AskNever;
+            Check("zrzut bez pytania, gdy tak ustawiono", Ok(Do(Op("screen", ""))) && asked == null && shots == 2);
+            ops.Mode = FileOps.AskDangerous;
+        }
+
+        /// Narysowany "ekran", żeby test nie wysyłał do Claude prawdziwego pulpitu.
+        static byte[] FakeScreen()
+        {
+            using (System.Drawing.Bitmap b = new System.Drawing.Bitmap(800, 600))
+            using (System.Drawing.Graphics g = System.Drawing.Graphics.FromImage(b))
+            using (System.Drawing.Font f = new System.Drawing.Font("Arial", 28))
+            {
+                g.Clear(System.Drawing.Color.Teal);
+                g.DrawString("Błąd 0x7319: brak papieru", f, System.Drawing.Brushes.White, 100, 250);
+                return Pictures.Prepare(b);
+            }
         }
 
         static string UndoLast(string thread)
@@ -216,6 +243,7 @@ namespace AgentXP
             ManualResetEvent done = new ManualResetEvent(false), up = new ManualResetEvent(false), opened = new ManualResetEvent(false);
             core.Ops.Shares = new List<Share>(new Share[] { new Share(Path.Combine(root, "rw"), true) });
             core.Ops.Approve = delegate(Turn u, string k, string t) { Console.WriteLine("\n<<ZGODA? " + t.Replace("\r\n", " ") + " => " + answer + ">>"); return answer; };
+            core.Ops.TakeScreen = FakeScreen;
             core.OnStatus = delegate(string t, bool c) { Console.WriteLine("<<" + t + ">>"); if (c) up.Set(); };
             string thread = null;
             core.OnMessage = delegate(Msg m)
