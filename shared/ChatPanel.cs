@@ -165,7 +165,7 @@ namespace AgentXP
             input.KeyDown += delegate(object s, KeyEventArgs e)
             {
                 if (e.KeyCode == Keys.Enter && !e.Shift) { e.SuppressKeyPress = true; SendChat(); }
-                if (e.KeyCode == Keys.A && e.Control) { e.SuppressKeyPress = true; input.SelectAll(); }
+                if (e.KeyCode == Keys.A && e.Control && !e.Alt) { e.SuppressKeyPress = true; input.SelectAll(); } // prawy Alt (polskie litery) to dla Windows Ctrl+Alt
             };
             input.Pasting = PastePicture;
             input.DragEnter += delegate(object s, DragEventArgs e)
