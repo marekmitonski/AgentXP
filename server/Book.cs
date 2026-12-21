@@ -23,6 +23,14 @@ namespace AgentXP
         }
     }
 
+    /// Wiadomość wysłana, gdy agent pracował: Now = agent dostaje ją przy najbliższym kroku, inaczej po zakończeniu.
+    public class Queued
+    {
+        public string Text, Origin;
+        public List<string> Files;
+        public bool Now;
+    }
+
     public class ChatThread
     {
         public string Id, Title = "", Session = "", Model = "";
@@ -33,6 +41,7 @@ namespace AgentXP
         public Question Question;       // na co czeka agent
         public int Undo;                // ile zmian może cofnąć stary komputer
         public string ForAgent = "";    // dopisek do następnej wiadomości
+        public readonly List<Queued> Queue = new List<Queued>(); // wiadomości dopisane w trakcie pracy agenta
         internal DateTime Saved;
     }
 
@@ -302,7 +311,10 @@ namespace AgentXP
                         break;
                     case "image": reply(ImageMsg(t, m.Str("file"))); break;
                     case "chat": Chat(t, m, origin, reply); break;
-                    case "stop": toStop = t.Runner; break;
+                    case "stop":
+                        toStop = t.Runner;
+                        DropQueue(t);
+                        break;
                     case "asking":
                         if (t.Busy) Add(t, "info", "  " + L.F("Czekam na zgodę na komputerze {0}...", Name) + "\n");
                         break;
@@ -348,6 +360,26 @@ namespace AgentXP
             viewers(ListMsg());
         }
 
+        void DropQueue(ChatThread t)
+        {
+            if (t.Queue.Count == 0) return;
+            t.Queue.Clear();
+            Add(t, "info", "\n" + L.T("Dopisanych wiadomości nie wysłano, bo praca została przerwana.") + "\n");
+        }
+
+        /// Wiadomości dopisane z opcją "teraz": agent dostaje je razem z wynikiem bieżącego narzędzia.
+        public string TakeNow(ChatThread t)
+        {
+            lock (sync)
+            {
+                var now = t.Queue.Where(x => x.Now).ToList();
+                if (now.Count == 0) return null;
+                t.Queue.RemoveAll(x => x.Now);
+                Add(t, "info", "  " + L.T("(agent dostał dopisaną wiadomość)") + "\n");
+                return string.Join("\n\n", now.Select(x => x.Text).ToArray());
+            }
+        }
+
         public void CancelQuestion(ChatThread t) { lock (sync) EndQuestion(t); }
 
         /// Pokazuje pytanie w obu oknach i czeka. Zwraca null, gdy nikt nie odpowiedział.
@@ -380,7 +412,9 @@ namespace AgentXP
             if (text.Trim() == "" && m.Num("imgs") == 0) return;
             var e = new Entry { Kind = "user", Origin = origin, Author = AuthorOf(origin), Time = Now() };
             e.Text.Append(text);
-            string why = s == null ? L.T("stary komputer jest rozłączony.") : t.Busy ? L.T("agent odpowiada już na inną wiadomość w tej rozmowie.") : "";
+            string when = m.Str("when"); // "now" albo "after"; starsze okna go nie wysyłają
+            bool queued = t.Busy && (when == "now" || when == "after");
+            string why = s == null ? L.T("stary komputer jest rozłączony.") : t.Busy && !queued ? L.T("agent odpowiada już na inną wiadomość w tej rozmowie.") : "";
             if (why == "")
                 try { SaveImages(t, e, m); }
                 catch (Exception x) { why = L.F("nie udało się zapisać obrazu ({0})", x.Message); }
@@ -391,18 +425,36 @@ namespace AgentXP
                 reply(no);
                 return;
             }
-            t.Busy = true;
+            if (queued)
+            {
+                t.Entries.Add(e);
+                viewers(AddThumbs(t, e, e.ToMsg("text", text, true), true).Set("thread", t.Id));
+                // obrazów nie da się podać w trakcie pracy, więc wiadomość z obrazami czeka na koniec
+                bool now = when == "now" && e.Images.Count == 0;
+                t.Queue.Add(new Queued { Text = text, Origin = origin, Now = now, Files = e.Images.Select(f => Path.Combine(ImageDir(t), f)).ToList() });
+                Add(t, "info", "  " + (now ? L.T("(agent przeczyta to przy następnym kroku)") : L.T("(czeka na zakończenie bieżącej pracy)")) + "\n");
+                Save(t);
+                server.Write(Name + " [" + t.Title + "] + " + Shorten(text, 200));
+                return;
+            }
             t.Updated = DateTime.Now;
             if (t.Title == "") t.Title = text.Trim() == "" ? L.T("Obraz") : Shorten(text, 50);
+            t.Entries.Add(e);
+            viewers(AddThumbs(t, e, e.ToMsg("text", text, true), true).Set("thread", t.Id));
+            var files = e.Images.Select(f => Path.Combine(ImageDir(t), f)).ToList();
+            server.Write(Name + " [" + t.Title + "] " + (origin == ChatPanel.FromPc ? L.T("stary komputer") : "Windows 11") + ": " + Shorten(text, 200) + (files.Count == 0 ? "" : " [+" + files.Count + " " + L.T("obraz") + "]"));
+            Start(t, s, text, origin, files);
+        }
+
+        /// Uruchamia agenta w osobnym wątku. Wołać pod blokadą.
+        void Start(ChatThread t, ClientSession s, string text, string origin, List<string> files)
+        {
+            t.Busy = true;
             string forAgent = t.ForAgent;
             t.ForAgent = "";
             t.Runner.Prepare(s);
             viewers(ListMsg()); // "pracuje" musi dojść przed pierwszym pytaniem o zgodę
-            t.Entries.Add(e);
-            viewers(AddThumbs(t, e, e.ToMsg("text", text, true), true).Set("thread", t.Id));
-            var files = e.Images.Select(f => Path.Combine(ImageDir(t), f)).ToList();
             Save(t);
-            server.Write(Name + " [" + t.Title + "] " + (origin == ChatPanel.FromPc ? L.T("stary komputer") : "Windows 11") + ": " + Shorten(text, 200) + (files.Count == 0 ? "" : " [+" + files.Count + " " + L.T("obraz") + "]"));
             new Thread(() =>
             {
                 try { t.Runner.Run(forAgent + text, origin, files); }
@@ -412,11 +464,24 @@ namespace AgentXP
                     lock (sync)
                     {
                         EndQuestion(t);
-                        t.Busy = false;
-                        t.Updated = DateTime.Now;
-                        Save(t);
-                        viewers(ListMsg());
-                        viewers(new Msg("done").Set("thread", t.Id));
+                        if (t.Queue.Count > 0 && pc != null)
+                        {
+                            // Dopisane wiadomości, których agent nie dostał w trakcie, idą teraz jako następna wiadomość.
+                            var q = t.Queue.ToList();
+                            t.Queue.Clear();
+                            Add(t, "info", "\n" + L.T("Wysyłam agentowi dopisane wiadomości.") + "\n");
+                            viewers(new Msg("done").Set("thread", t.Id));
+                            Start(t, pc, string.Join("\n\n", q.Select(x => x.Text).ToArray()), q[q.Count - 1].Origin, q.SelectMany(x => x.Files).ToList());
+                        }
+                        else
+                        {
+                            DropQueue(t);
+                            t.Busy = false;
+                            t.Updated = DateTime.Now;
+                            Save(t);
+                            viewers(ListMsg());
+                            viewers(new Msg("done").Set("thread", t.Id));
+                        }
                     }
                 }
             }) { IsBackground = true }.Start();

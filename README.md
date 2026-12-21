@@ -128,6 +128,9 @@ Pisz na dole okna i naciśnij Enter (Shift+Enter to nowa linia). Na pole tekstow
 - **Ekran** (na serwerze, w zakładce **Rozmowy**): pokazuje ekran starego komputera, odświeżany mniej więcej co sekundę. To sam podgląd, bez sterowania.
   Na starym komputerze trzeba się za każdym razem zgodzić, chyba że zaznaczono tam **Podgląd ekranu bez pytania**.
   Można jednocześnie oglądać kilka komputerów: wybierz komputer z listy i kliknij **Ekran**, każdy otwiera się w osobnym oknie. Przez cały czas widać tam czerwony pasek z przyciskiem **Przerwij**.
+- **Dopisywanie w trakcie pracy**: gdy agent pracuje, można dalej pisać. Przycisk **Dodaj** (lub Enter) przekazuje wiadomość agentowi
+  przy jego najbliższym kroku, np. „zapisz to jednak w folderze Faktury”. Strzałka obok pozwala wybrać **Wyślij po zakończeniu pracy**:
+  wtedy rozmowa sama ruszy dalej, gdy agent skończy. Wiadomość z obrazem zawsze czeka na koniec pracy. **Stop** anuluje też dopisane wiadomości.
 - **Praca agenta**: nad polem tekstowym widać, że agent pracuje, od ilu sekund i co właśnie robi (np. „Czytam: C:\Dane\a.txt”).
 - **Sterowanie**: agent może klikać, przewijać i pisać na starym komputerze, np. żeby zmienić ustawienie w Panelu sterowania.
   Najpierw pyta o zgodę, która obowiązuje do końca jego odpowiedzi. Okno AgentXP chowa się wtedy na pasek zadań, a na górze ekranu

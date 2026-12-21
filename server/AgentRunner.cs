@@ -159,6 +159,8 @@ namespace AgentXP
         string author = "";    // model, który naprawdę odpowiada
         public void Say(string kind, string text) { book.Append(thread, kind, text, kind == "agent" ? author : ""); }
 
+        public string TakeAdded() { return book.TakeNow(thread); }
+
         public string AskUser(string question, List<string> options)
         {
             lock (sync) if (stopped) throw new IOException("Przerwano operację.");

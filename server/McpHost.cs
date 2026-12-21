@@ -204,6 +204,17 @@ namespace AgentXP
 
         Obj CallTool(string name, Obj a)
         {
+            var r = CallTool2(name, a);
+            string added = agent.TakeAdded();
+            if (added == null) return r;
+            var content = new List<object>((object[])r["content"]);
+            content.Add(Text("[The user sent this message while you were working. Take it into account now:]\n" + added));
+            r["content"] = content.ToArray();
+            return r;
+        }
+
+        Obj CallTool2(string name, Obj a)
+        {
             string path = S(a, "path");
             string shown = name.StartsWith("screen_") ? S(a, "why") + (name == "screen_type" ? ": " + S(a, "text") : name == "screen_key" ? " (" + S(a, "keys") + ")" : "")
                 : name == "run_command" ? S(a, "command") : name == "copy_from_workspace" ? S(a, "local") + " -> " + path

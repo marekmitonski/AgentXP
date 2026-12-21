@@ -58,7 +58,7 @@ namespace AgentXP
         readonly FlowLayoutPanel strip = new FlowLayoutPanel(); // obrazy czekające na wysłanie
         readonly Button snip = new Button();
         readonly ToolTip tip = new ToolTip();
-        readonly Button notes = new Button(), undo = new Button();
+        readonly Button notes = new Button(), undo = new Button(), more = new Button();
         readonly FlowLayoutPanel answers = new FlowLayoutPanel(); // gotowe odpowiedzi na pytanie agenta
         readonly Label progress = new Label();                    // "Agent pracuje... 0:42 · Czytam: C:\..."
         readonly Timer ticker = new Timer();
@@ -209,10 +209,21 @@ namespace AgentXP
             };
             Place(send, L.T("Wyślij"), 498, 428, 92, canSnip ? 30 : 48, BR);
             send.Click += delegate { SendChat(); };
+            // Gdy agent pracuje: strzałka obok "Dodaj" pozwala wysłać wiadomość dopiero po zakończeniu.
+            more.Font = new Font("Marlett", 9f);
+            more.Text = "6";
+            more.SetBounds(574, 428, 16, send.Height);
+            more.Anchor = BR;
+            more.Visible = false;
+            ContextMenu menu = new ContextMenu();
+            menu.MenuItems.Add(L.T("Dodaj do bieżącej pracy"), delegate { SendChat("now"); });
+            menu.MenuItems.Add(L.T("Wyślij po zakończeniu pracy"), delegate { SendChat("after"); });
+            more.Click += delegate { menu.Show(more, new Point(0, more.Height)); };
+            tip.SetToolTip(more, L.T("Kiedy agent ma dostać tę wiadomość"));
             Place(stop, "Stop", 498, canSnip ? 486 : 482, 92, canSnip ? 24 : 28, BR);
             stop.Click += delegate { Send(Cmd("stop")); };
             Theme.Primary(send);
-            right.Controls.AddRange(new Control[] { model, notes, undo, chat, progress, strip, answers, input, send, snip, stop });
+            right.Controls.AddRange(new Control[] { model, notes, undo, chat, progress, strip, answers, input, more, send, snip, stop });
 
             left.Dock = DockStyle.Left;
             right.Dock = DockStyle.Fill;
@@ -273,8 +284,13 @@ namespace AgentXP
         {
             ThreadInfo t = Find(current);
             bool busy = t != null && t.Busy;
-            send.Enabled = online && t != null && (!busy || question != null);
-            send.Text = question != null ? L.T("Odpowiedz") : L.T("Wyślij");
+            send.Enabled = online && t != null;
+            send.Text = question != null ? L.T("Odpowiedz") : busy ? L.T("Dodaj") : L.T("Wyślij");
+            bool split = send.Enabled && busy && question == null;
+            more.Visible = split;
+            send.Width = split ? 74 : 92;
+            send.Left = more.Right - 92; // zwężony przycisk kończy się tuż przed strzałką
+            tip.SetToolTip(send, split ? L.T("Agent przeczyta to przy następnym kroku. Strzałka obok: wyślij dopiero po zakończeniu pracy.") : "");
             undo.Enabled = online && t != null && !busy && t.Undo > 0;
             notes.Enabled = online || me == FromServer && threads.Count > 0;
             stop.Enabled = online && busy;
@@ -449,19 +465,25 @@ namespace AgentXP
 
         // ---------- działania użytkownika ----------
 
-        void SendChat()
+        void SendChat() { SendChat("now"); }
+
+        void SendChat(string when)
         {
             string t = input.Text.Trim();
             ThreadInfo th = Find(current);
             if (question != null && online) { if (t != "") Answer(t); return; }
             List<byte[]> pics = PicturesOf(current);
-            if (t == "" && pics.Count == 0 || th == null || th.Busy || !online) return;
+            if (t == "" && pics.Count == 0 || th == null || !online) return;
             Msg m = Cmd("chat").Set("text", t.Replace("\r\n", "\n")).Set("imgs", pics.Count);
+            if (th.Busy) m.Set("when", when);
             for (int i = 0; i < pics.Count; i++) m.Set("img" + i, pics[i]);
             if (!Send(m)) return;
-            busySince[current] = DateTime.Now; // zanim serwer potwierdzi, też widać, że coś się dzieje
-            activity = L.T("wysłano, czekam na serwer");
-            lastEvent = DateTime.Now;
+            if (!th.Busy)
+            {
+                busySince[current] = DateTime.Now; // zanim serwer potwierdzi, też widać, że coś się dzieje
+                activity = L.T("wysłano, czekam na serwer");
+                lastEvent = DateTime.Now;
+            }
             ShowProgress();
             input.Clear();
             drafts.Remove(current);

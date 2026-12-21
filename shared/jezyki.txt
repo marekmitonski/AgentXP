@@ -1480,3 +1480,63 @@ Komputer z Windows 11 będzie mógł w każdej chwili oglądać ten ekran, bez p
 	El equipo con Windows 11 podrá ver esta pantalla en cualquier momento, sin preguntar. Mientras lo hace, arriba aparece una barra roja.\n\n¿Activar?
 	L'ordinateur Windows 11 pourra regarder cet écran à tout moment, sans demander. Pendant ce temps, une barre rouge est affichée en haut.\n\nActiver ?
 	O computador com Windows 11 poderá ver este ecrã a qualquer momento, sem perguntar. Enquanto o faz, aparece uma barra vermelha no topo.\n\nAtivar?
+(agent przeczyta to przy następnym kroku)
+	(the agent will read this at its next step)
+	(der Agent liest das beim nächsten Schritt)
+	(el agente lo leerá en el siguiente paso)
+	(l'agent le lira à la prochaine étape)
+	(o agente vai ler isto no próximo passo)
+(czeka na zakończenie bieżącej pracy)
+	(waiting until the current work is finished)
+	(wartet, bis die aktuelle Arbeit fertig ist)
+	(espera a que termine el trabajo actual)
+	(attend la fin du travail en cours)
+	(à espera que o trabalho atual termine)
+Wysyłam agentowi dopisane wiadomości.
+	Sending the added messages to the agent.
+	Die nachgereichten Nachrichten gehen jetzt an den Agenten.
+	Enviando al agente los mensajes añadidos.
+	Envoi des messages ajoutés à l'agent.
+	A enviar ao agente as mensagens adicionadas.
+Dopisanych wiadomości nie wysłano, bo praca została przerwana.
+	The added messages were not sent because the work was stopped.
+	Die nachgereichten Nachrichten wurden nicht gesendet, weil die Arbeit abgebrochen wurde.
+	Los mensajes añadidos no se enviaron porque se interrumpió el trabajo.
+	Les messages ajoutés n'ont pas été envoyés, car le travail a été interrompu.
+	As mensagens adicionadas não foram enviadas porque o trabalho foi interrompido.
+(agent dostał dopisaną wiadomość)
+	(the agent received the added message)
+	(der Agent hat die nachgereichte Nachricht erhalten)
+	(el agente recibió el mensaje añadido)
+	(l'agent a reçu le message ajouté)
+	(o agente recebeu a mensagem adicionada)
+Dodaj do bieżącej pracy
+	Add to the current work
+	Zur laufenden Arbeit hinzufügen
+	Añadir al trabajo actual
+	Ajouter au travail en cours
+	Adicionar ao trabalho atual
+Wyślij po zakończeniu pracy
+	Send when the work is finished
+	Nach Abschluss der Arbeit senden
+	Enviar al terminar el trabajo
+	Envoyer à la fin du travail
+	Enviar quando o trabalho terminar
+Kiedy agent ma dostać tę wiadomość
+	When the agent should get this message
+	Wann der Agent diese Nachricht bekommen soll
+	Cuándo debe recibir el agente este mensaje
+	Quand l'agent doit recevoir ce message
+	Quando o agente deve receber esta mensagem
+Dodaj
+	Add
+	Hinzuf.
+	Añadir
+	Ajouter
+	Juntar
+Agent przeczyta to przy następnym kroku. Strzałka obok: wyślij dopiero po zakończeniu pracy.
+	The agent will read this at its next step. Arrow next to it: send only when the work is finished.
+	Der Agent liest das beim nächsten Schritt. Pfeil daneben: erst nach Abschluss der Arbeit senden.
+	El agente lo leerá en el siguiente paso. Flecha de al lado: enviar solo al terminar el trabajo.
+	L'agent le lira à la prochaine étape. Flèche à côté : envoyer seulement à la fin du travail.
+	O agente vai ler isto no próximo passo. Seta ao lado: enviar só quando o trabalho terminar.
