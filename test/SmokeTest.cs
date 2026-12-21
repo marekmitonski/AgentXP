@@ -106,7 +106,7 @@ namespace AgentXP
         static void ScreenConsent()
         {
             int shots = 0;
-            ops.TakeScreen = delegate { shots++; return new byte[] { 1 }; };
+            ops.TakeScreen = delegate { shots++; return new Msg("shot").Set("data", new byte[] { 1 }); };
             answer = false;
             Check("odmowa zrzutu ekranu", !Ok(Do(Op("screen", ""))) && asked == "screen" && shots == 0);
             answer = true;
@@ -114,6 +114,43 @@ namespace AgentXP
             ops.Mode = FileOps.AskNever;
             Check("zrzut bez pytania, gdy tak ustawiono", Ok(Do(Op("screen", ""))) && asked == null && shots == 2);
             ops.Mode = FileOps.AskDangerous;
+
+            int moves = 0;
+            ops.Steer = delegate(string th, Msg q) { moves++; return new Msg("shot").Set("data", new byte[] { 2 }); };
+            answer = false;
+            Check("odmowa sterowania", !Ok(Do(Op("input", "").Set("thread", "S").Set("action", "click"))) && asked == "control" && moves == 0);
+            answer = true;
+            Check("sterowanie po zgodzie", Ok(Do(Op("input", "").Set("thread", "S").Set("action", "click"))) && asked == "control" && moves == 1);
+            Check("w tej samej odpowiedzi bez pytania", Ok(Do(Op("input", "").Set("thread", "S").Set("action", "key"))) && asked == null && moves == 2
+                && Ok(Do(Op("screen", "").Set("thread", "S"))) && asked == null);
+            ops.EndTurn("S");
+            Check("nowa odpowiedź pyta od nowa", Ok(Do(Op("input", "").Set("thread", "S").Set("action", "click"))) && asked == "control");
+            ops.EndTurn("S");
+        }
+
+        // Narysowany ekran z oknem błędu. Udaje ekran dwa razy większy od obrazu, żeby sprawdzić przeliczanie współrzędnych.
+        static readonly System.Drawing.Rectangle OkButton = new System.Drawing.Rectangle(700, 640, 200, 70);
+        static System.Drawing.Point clicked = new System.Drawing.Point(-1, -1);
+
+        static Msg FakeDesktop(bool closed)
+        {
+            using (System.Drawing.Bitmap b = new System.Drawing.Bitmap(1600, 1200))
+            using (System.Drawing.Graphics g = System.Drawing.Graphics.FromImage(b))
+            using (System.Drawing.Font f = new System.Drawing.Font("Arial", 26))
+            {
+                g.Clear(System.Drawing.Color.Teal);
+                if (!closed)
+                {
+                    g.FillRectangle(System.Drawing.Brushes.Silver, 400, 400, 800, 360);
+                    g.FillRectangle(System.Drawing.Brushes.Navy, 400, 400, 800, 50);
+                    g.DrawString("Drukarka", f, System.Drawing.Brushes.White, 410, 405);
+                    g.DrawString("Brak papieru w podajniku.", f, System.Drawing.Brushes.Black, 440, 500);
+                    g.FillRectangle(System.Drawing.Brushes.Gainsboro, OkButton);
+                    g.DrawRectangle(System.Drawing.Pens.Black, OkButton);
+                    g.DrawString("OK", f, System.Drawing.Brushes.Black, OkButton.X + 70, OkButton.Y + 15);
+                }
+                return new Msg("shot").Set("data", Pictures.Prepare(b)).Set("sx", 0).Set("sy", 0).Set("sw", 3200).Set("sh", 2400);
+            }
         }
 
         /// Narysowany "ekran", żeby test nie wysyłał do Claude prawdziwego pulpitu.
@@ -243,7 +280,15 @@ namespace AgentXP
             ManualResetEvent done = new ManualResetEvent(false), up = new ManualResetEvent(false), opened = new ManualResetEvent(false);
             core.Ops.Shares = new List<Share>(new Share[] { new Share(Path.Combine(root, "rw"), true) });
             core.Ops.Approve = delegate(Turn u, string k, string t) { Console.WriteLine("\n<<ZGODA? " + t.Replace("\r\n", " ") + " => " + answer + ">>"); return answer; };
-            core.Ops.TakeScreen = FakeScreen;
+            core.Ops.TakeScreen = delegate { return Environment.GetEnvironmentVariable("AGENTXP_PULPIT") == null
+                ? new Msg("shot").Set("data", FakeScreen()) : FakeDesktop(clicked.X >= 0); };
+            core.Ops.Steer = delegate(string th, Msg q)
+            {
+                Console.WriteLine("\n<<STEROWANIE " + q.Str("action") + " " + q.Num("x") + "," + q.Num("y") + " " + q.Str("keys") + q.Str("text") + ">>");
+                if (q.Str("action") == "click") clicked = new System.Drawing.Point((int)q.Num("x") / 2, (int)q.Num("y") / 2);
+                if (q.Str("action") == "key" && q.Str("keys").ToLowerInvariant() == "enter") clicked = new System.Drawing.Point(OkButton.X + 1, OkButton.Y + 1);
+                return FakeDesktop(clicked.X >= 0);
+            };
             core.OnStatus = delegate(string t, bool c) { Console.WriteLine("<<" + t + ">>"); if (c) up.Set(); };
             string thread = null;
             core.OnMessage = delegate(Msg m)
@@ -271,6 +316,7 @@ namespace AgentXP
             }
             bool ok = done.WaitOne(240000, false);
             Console.WriteLine();
+            if (clicked.X >= 0) Console.WriteLine(OkButton.Contains(clicked) ? "<<TRAFIŁ W OK>>" : "<<KLIKNIĘTO OBOK: " + clicked + ">>");
             core.Stop();
             return ok ? 0 : 3;
         }

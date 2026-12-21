@@ -66,10 +66,19 @@ namespace AgentXP
         {
             ScreenShare s = (ScreenShare)typeof(ClientForm).GetField("screen", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(main);
             byte[] b = null;
-            System.Threading.Thread t = new System.Threading.Thread(delegate() { try { b = s.ForAgent(); } catch (Exception e) { Bad(e.Message); } });
+            System.Threading.Thread t = new System.Threading.Thread(delegate() { try { b = s.ForAgent().Bytes("data"); } catch (Exception e) { Bad(e.Message); } });
             t.Start();
             while (t.IsAlive) { Application.DoEvents(); System.Threading.Thread.Sleep(20); }
             if (b == null || Pictures.Kind(b) == "" || main.Opacity != 1 || !main.Visible) Bad("zrzut dla agenta");
+
+            // Sterowanie: czerwony pasek i zminimalizowane okno, potem powrót.
+            BindingFlags all = BindingFlags.NonPublic | BindingFlags.Instance;
+            typeof(ClientForm).GetMethod("StartControl", all).Invoke(main, new object[] { "x" });
+            Form bar = (Form)typeof(ClientForm).GetField("controlBanner", all).GetValue(main);
+            if (bar == null || !bar.Visible || main.WindowState != FormWindowState.Minimized) Bad("pasek sterowania");
+            else Look(bar);
+            typeof(ClientForm).GetMethod("EndControl", all).Invoke(main, new object[] { "x" });
+            if (!bar.IsDisposed || main.WindowState != FormWindowState.Normal) Bad("koniec sterowania");
         }
 #endif
 

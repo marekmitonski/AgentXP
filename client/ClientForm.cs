@@ -42,6 +42,9 @@ namespace AgentXP
         string languageCode;
         readonly ScreenShare screen;
         MsgHandler onExplained;
+        Banner controlBanner;      // agent steruje myszą i klawiaturą
+        string controlThread = "";
+        FormWindowState beforeControl;
         bool online, loading = true;
 
         public ClientForm(string lang)
@@ -72,6 +75,7 @@ namespace AgentXP
             core.Ops.Approve = Approve;
             screen = new ScreenShare(this, core);
             core.Ops.TakeScreen = screen.ForAgent;
+            core.Ops.Steer = Steer;
 
             Shown += delegate
             {
@@ -296,6 +300,7 @@ namespace AgentXP
             if (c) return;
             CloseDialog(null);
             screen.End();
+            EndControl(null);
         }
 
         // ---------- rozmowa ----------
@@ -303,7 +308,7 @@ namespace AgentXP
         bool PostChat(Msg m)
         {
             string id = m.Str("thread");
-            if (m.Type == "stop") { core.Ops.EndTurn(id); CloseDialog(id); }
+            if (m.Type == "stop") { core.Ops.EndTurn(id); CloseDialog(id); EndControl(id); }
             if (m.Type == "chat" && folders.Items.Count == 0)
                 MessageBox.Show(this, L.T("Nie udostępniono żadnego folderu, więc agent nie zobaczy plików na tym komputerze.\nFoldery dodasz po lewej stronie okna."), "AgentXP");
             return core.Send(m);
@@ -320,9 +325,62 @@ namespace AgentXP
             if (m.Type == "cancel" || m.Type == "done")
             {
                 CloseDialog(m.Str("thread"));
+                EndControl(m.Str("thread"));
                 SendUndoable(m.Str("thread"));
             }
             panel.Receive(m);
+        }
+
+        // ---------- sterowanie przez agenta ----------
+
+        /// Wołane z wątku operacji. Okno programu jest zminimalizowane, żeby agent nie klikał w nie przez pomyłkę.
+        Msg Steer(string thread, Msg q)
+        {
+            Rectangle bars = Rectangle.Empty;
+            Invoke(new MethodInvoker(delegate
+            {
+                StartControl(thread);
+                bars = controlBanner.Bounds;
+                if (screen.View != null) bars = Rectangle.Union(bars, screen.View.Bounds);
+            }));
+            int x = (int)q.Num("x"), y = (int)q.Num("y");
+            string a = q.Str("action");
+            if (a != "type" && a != "key" && (bars.Contains(x, y) || a == "drag" && bars.Contains((int)q.Num("x2"), (int)q.Num("y2"))))
+                throw new OpError("To czerwony pasek AgentXP na górze ekranu. Nie klikaj go.");
+            switch (a)
+            {
+                case "click": Input.Click(x, y, q.Str("button") == "right", q.Num("double") == 1); break;
+                case "drag": Input.Drag(x, y, (int)q.Num("x2"), (int)q.Num("y2")); break;
+                case "scroll": Input.Scroll(x, y, (int)q.Num("amount")); break;
+                case "type": Input.Type(q.Str("text")); break;
+                case "key": Input.Keys(q.Str("keys")); break;
+                default: throw new OpError("Nieznana czynność: " + a);
+            }
+            System.Threading.Thread.Sleep(900); // okna muszą się odmalować przed zrzutem
+            return screen.ForAgent();
+        }
+
+        void StartControl(string thread)
+        {
+            if (controlBanner != null && controlThread == thread) return;
+            EndControl(null);
+            controlThread = thread;
+            beforeControl = WindowState;
+            controlBanner = new Banner(L.T("Agent steruje tym komputerem"), L.T("Zatrzymaj agenta"), delegate
+            {
+                string t = controlThread;
+                PostChat(new Msg("stop").Set("thread", t));
+            }, screen.View != null ? screen.View.Height : 0);
+            controlBanner.Show();
+            WindowState = FormWindowState.Minimized;
+        }
+
+        void EndControl(string thread)
+        {
+            if (controlBanner == null || thread != null && thread != controlThread) return;
+            controlBanner.Close();
+            controlBanner = null;
+            if (beforeControl != FormWindowState.Minimized && WindowState == FormWindowState.Minimized) WindowState = beforeControl;
         }
 
         void SendUndoable(string thread)

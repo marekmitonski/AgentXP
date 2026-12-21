@@ -1372,3 +1372,87 @@ Po kliknięciu OK otworzę jego okno.
 	Al hacer clic en Aceptar se abrirá su ventana.
 	Cliquez sur OK pour ouvrir sa fenêtre.
 	Ao clicar em OK, a janela dele será aberta.
+Agent pracuje
+	The agent is working
+	Der Agent arbeitet
+	El agente está trabajando
+	L'agent travaille
+	O agente está a trabalhar
+Agent czeka na Twoją odpowiedź
+	The agent is waiting for your answer
+	Der Agent wartet auf Ihre Antwort
+	El agente espera tu respuesta
+	L'agent attend votre réponse
+	O agente está à espera da sua resposta
+pisze odpowiedź
+	writing the answer
+	schreibt die Antwort
+	escribiendo la respuesta
+	rédige la réponse
+	a escrever a resposta
+wysłano, czekam na serwer
+	sent, waiting for the server
+	gesendet, warte auf den Server
+	enviado, esperando al servidor
+	envoyé, en attente du serveur
+	enviado, à espera do servidor
+dłuższe zadania mogą potrwać kilka minut
+	longer tasks can take a few minutes
+	längere Aufgaben können einige Minuten dauern
+	las tareas largas pueden tardar unos minutos
+	les tâches longues peuvent prendre quelques minutes
+	tarefas mais longas podem demorar alguns minutos
+Pozwolić agentowi sterować myszą i klawiaturą tego komputera do końca tej odpowiedzi?
+	Allow the agent to control the mouse and keyboard of this computer until the end of this answer?
+	Dem Agenten erlauben, Maus und Tastatur dieses Computers bis zum Ende dieser Antwort zu steuern?
+	¿Permitir que el agente controle el ratón y el teclado de este equipo hasta el final de esta respuesta?
+	Autoriser l'agent à piloter la souris et le clavier de cet ordinateur jusqu'à la fin de cette réponse ?
+	Permitir que o agente controle o rato e o teclado deste computador até ao fim desta resposta?
+Agent może wtedy zrobić to samo co Ty, także poza udostępnionymi folderami. Na górze ekranu będzie czerwony pasek z przyciskiem do zatrzymania.
+	The agent can then do the same as you, also outside the shared folders. A red bar with a stop button will be at the top of the screen.
+	Der Agent kann dann dasselbe tun wie Sie, auch außerhalb der freigegebenen Ordner. Oben auf dem Bildschirm erscheint ein roter Balken mit einer Stopp-Schaltfläche.
+	El agente podrá hacer lo mismo que tú, también fuera de las carpetas compartidas. Arriba de la pantalla habrá una barra roja con un botón para detenerlo.
+	L'agent pourra alors faire la même chose que vous, même hors des dossiers partagés. Une barre rouge avec un bouton d'arrêt sera en haut de l'écran.
+	O agente poderá fazer o mesmo que você, também fora das pastas partilhadas. No topo do ecrã haverá uma barra vermelha com um botão para parar.
+Agent steruje tym komputerem
+	The agent is controlling this computer
+	Der Agent steuert diesen Computer
+	El agente está controlando este equipo
+	L'agent pilote cet ordinateur
+	O agente está a controlar este computador
+Zatrzymaj agenta
+	Stop the agent
+	Agent stoppen
+	Detener al agente
+	Arrêter l'agent
+	Parar o agente
+Klikam
+	Clicking
+	Klicke
+	Haciendo clic
+	Clic
+	A clicar
+Przeciągam
+	Dragging
+	Ziehe
+	Arrastrando
+	Glisser
+	A arrastar
+Przewijam
+	Scrolling
+	Scrolle
+	Desplazando
+	Défilement
+	A deslocar
+Piszę
+	Typing
+	Tippe
+	Escribiendo
+	Saisie
+	A escrever
+Naciskam
+	Pressing
+	Drücke
+	Pulsando
+	Touche
+	A premir

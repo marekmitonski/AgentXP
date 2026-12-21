@@ -24,6 +24,9 @@ namespace AgentXP
 
         public ScreenShare(Form owner, ClientCore core) { this.owner = owner; this.core = core; }
 
+        /// Pasek podglądu, jeśli jest widoczny.
+        public Form View { get { return banner; } }
+
         public static Bitmap Shot()
         {
             Rectangle r = SystemInformation.VirtualScreen; // wszystkie monitory
@@ -49,13 +52,18 @@ namespace AgentXP
         }
 
         /// Zrzut dla agenta. Wywoływane z wątku operacji, zgoda jest już sprawdzona.
-        public byte[] ForAgent()
+        public Msg ForAgent()
         {
-            byte[] r = null;
+            Msg r = null;
             Exception error = null;
             owner.Invoke(new MethodInvoker(delegate
             {
-                try { using (Bitmap b = Behind(owner, Shot)) r = Pictures.Prepare(b); }
+                try
+                {
+                    Rectangle s = SystemInformation.VirtualScreen; // współrzędne, w których agent potem klika
+                    using (Bitmap b = Behind(owner, Shot))
+                        r = new Msg("shot").Set("data", Pictures.Prepare(b)).Set("sx", s.X).Set("sy", s.Y).Set("sw", s.Width).Set("sh", s.Height);
+                }
                 catch (Exception e) { error = e; }
             }));
             if (error != null) throw new OpError("Nie udało się odczytać ekranu (może jest zablokowany): " + error.Message);
@@ -82,7 +90,7 @@ namespace AgentXP
             if (!wanted) return; // w międzyczasie zamknięto podgląd albo zerwało się połączenie
             if (r != DialogResult.Yes) { refused = true; Refuse(); return; }
             on = true;
-            banner = new Banner(L.F("Ekran jest oglądany z komputera {0}", server), delegate { refused = true; Hide(); });
+            banner = new Banner(L.F("Ekran jest oglądany z komputera {0}", server), L.T("Przerwij"), delegate { refused = true; Hide(); }, 0);
             banner.Show();
             Send();
         }
@@ -133,38 +141,39 @@ namespace AgentXP
             return true;
         }
 
-        /// Pasek na górze ekranu, widoczny przez cały czas podglądu. Nie zabiera innym programom klawiatury.
-        class Banner : Form
-        {
-            public Banner(string text, MethodInvoker stop)
-            {
-                Font = new Font("Tahoma", 8.25f, FontStyle.Bold);
-                FormBorderStyle = FormBorderStyle.None;
-                StartPosition = FormStartPosition.Manual;
-                ShowInTaskbar = false;
-                BackColor = Theme.Danger;
-                Label l = new Label();
-                l.Text = text;
-                l.ForeColor = Color.White;
-                l.AutoSize = true;
-                l.Location = new Point(10, 8);
-                Controls.Add(l);
-                Button b = new Button();
-                b.Text = L.T("Przerwij");
-                Theme.Plain(b);
-                b.SetBounds(l.Right + 10, 3, 96, 24);
-                b.Click += delegate { stop(); };
-                Controls.Add(b);
-                Rectangle s = Screen.PrimaryScreen.WorkingArea;
-                Size = new Size(b.Right + 4, 30);
-                Location = new Point(s.X + (s.Width - Width) / 2, s.Y);
-            }
+    }
 
-            protected override bool ShowWithoutActivation { get { return true; } }
-            protected override CreateParams CreateParams
-            {
-                get { CreateParams p = base.CreateParams; p.ExStyle |= 0x08000008; return p; } // WS_EX_TOPMOST, WS_EX_NOACTIVATE
-            }
+    /// Pasek na górze ekranu, widoczny przez cały czas podglądu. Nie zabiera innym programom klawiatury.
+class Banner : Form
+    {
+        public Banner(string text, string button, MethodInvoker stop, int top)
+        {
+            Font = new Font("Tahoma", 8.25f, FontStyle.Bold);
+            FormBorderStyle = FormBorderStyle.None;
+            StartPosition = FormStartPosition.Manual;
+            ShowInTaskbar = false;
+            BackColor = Theme.Danger;
+            Label l = new Label();
+            l.Text = text;
+            l.ForeColor = Color.White;
+            l.AutoSize = true;
+            l.Location = new Point(10, 8);
+            Controls.Add(l);
+            Button b = new Button();
+            b.Text = button;
+            Theme.Plain(b);
+            b.SetBounds(l.Right + 10, 3, Math.Max(96, TextRenderer.MeasureText(button, Font).Width + 20), 24);
+            b.Click += delegate { stop(); };
+            Controls.Add(b);
+            Rectangle s = Screen.PrimaryScreen.WorkingArea;
+            Size = new Size(b.Right + 4, 30);
+            Location = new Point(s.X + (s.Width - Width) / 2, s.Y + top);
+        }
+
+        protected override bool ShowWithoutActivation { get { return true; } }
+        protected override CreateParams CreateParams
+        {
+            get { CreateParams p = base.CreateParams; p.ExStyle |= 0x08000008; return p; } // WS_EX_TOPMOST, WS_EX_NOACTIVATE
         }
     }
 }

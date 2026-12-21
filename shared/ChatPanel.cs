@@ -60,6 +60,12 @@ namespace AgentXP
         readonly ToolTip tip = new ToolTip();
         readonly Button notes = new Button(), undo = new Button();
         readonly FlowLayoutPanel answers = new FlowLayoutPanel(); // gotowe odpowiedzi na pytanie agenta
+        readonly Label progress = new Label();                    // "Agent pracuje... 0:42 · Czytam: C:\..."
+        readonly Timer ticker = new Timer();
+        readonly Dictionary<string, DateTime> busySince = new Dictionary<string, DateTime>();
+        string activity = "";
+        DateTime lastEvent;
+        int dots;
         Msg question;                                             // pytanie w bieżącym wątku albo null
         string notesText = "";
         readonly Button fresh = new Button(), rename = new Button(), remove = new Button(), send = new Button(), stop = new Button();
@@ -177,6 +183,15 @@ namespace AgentXP
             Place(strip, "", 8, 428 - StripHeight, 582, StripHeight, BL | AnchorStyles.Right);
             strip.WrapContents = false;
             strip.Visible = false;
+            progress.SetBounds(8, 428 - ProgressHeight, 582, ProgressHeight);
+            progress.Anchor = BL | AnchorStyles.Right;
+            progress.TextAlign = ContentAlignment.MiddleLeft;
+            progress.AutoEllipsis = true;
+            progress.Visible = false;
+            ticker.Interval = 500;
+            ticker.Tick += delegate { ShowProgress(); };
+            ticker.Start();
+            Disposed += delegate { ticker.Dispose(); };
             answers.SetBounds(8, 428 - AnswersHeight, 582, AnswersHeight);
             answers.Anchor = BL | AnchorStyles.Right;
             answers.AutoScroll = true;
@@ -197,7 +212,7 @@ namespace AgentXP
             Place(stop, "Stop", 498, canSnip ? 486 : 482, 92, canSnip ? 24 : 28, BR);
             stop.Click += delegate { Send(Cmd("stop")); };
             Theme.Primary(send);
-            right.Controls.AddRange(new Control[] { model, notes, undo, chat, strip, answers, input, send, snip, stop });
+            right.Controls.AddRange(new Control[] { model, notes, undo, chat, progress, strip, answers, input, send, snip, stop });
 
             left.Dock = DockStyle.Left;
             right.Dock = DockStyle.Fill;
@@ -205,6 +220,7 @@ namespace AgentXP
             Controls.Add(left);
             Theme.Apply(this);
             stop.ForeColor = Theme.Danger;
+            progress.ForeColor = Theme.Accent;
             UpdateButtons();
         }
 
@@ -286,6 +302,7 @@ namespace AgentXP
                 input.Text = drafts.TryGetValue(id, out d) ? d : "";
                 input.SelectionStart = input.TextLength;
                 current = id;
+                activity = "";
                 question = null; // jeśli agent o coś pyta, serwer przyśle to razem z historią
                 ClearChat();
             }
@@ -307,6 +324,9 @@ namespace AgentXP
                 case "threads":
                     threads.Clear();
                     for (int i = 0; i < m.Num("n"); i++) threads.Add(ThreadInfo.Unpack(Msg.Unpack(m.Bytes(i.ToString()))));
+                    foreach (ThreadInfo t in threads)
+                        if (!t.Busy) busySince.Remove(t.Id);
+                        else if (!busySince.ContainsKey(t.Id)) busySince[t.Id] = DateTime.Now;
                     string want = Find(current) != null ? current : threads.Count > 0 ? threads[0].Id : "";
                     if (want == "" && current != "") { current = ""; ClearChat(); }
                     if (want != "" && (want != current || !loaded && !waiting)) Open(want);
@@ -338,7 +358,14 @@ namespace AgentXP
                     waiting = false;
                     break;
                 case "text":
-                    if (id == current) { if (loaded) { Entry(m); ScrollDown(); } }
+                    if (id == current)
+                    {
+                        if (loaded) { Entry(m); ScrollDown(); }
+                        string s = m.Str("text");
+                        if (m.Str("kind") == "agent") activity = L.T("pisze odpowiedź");
+                        else if (m.Str("kind") == "info" && s.StartsWith("  ") && s.Trim() != "") activity = s.Trim().Split('\n')[0];
+                        lastEvent = DateTime.Now;
+                    }
                     break;
                 case "done":
                     if (id != current) { unread[id] = true; ShowThreads(); }
@@ -432,6 +459,10 @@ namespace AgentXP
             Msg m = Cmd("chat").Set("text", t.Replace("\r\n", "\n")).Set("imgs", pics.Count);
             for (int i = 0; i < pics.Count; i++) m.Set("img" + i, pics[i]);
             if (!Send(m)) return;
+            busySince[current] = DateTime.Now; // zanim serwer potwierdzi, też widać, że coś się dzieje
+            activity = L.T("wysłano, czekam na serwer");
+            lastEvent = DateTime.Now;
+            ShowProgress();
             input.Clear();
             drafts.Remove(current);
             pictures.Remove(current);
@@ -480,7 +511,7 @@ namespace AgentXP
         // ---------- obrazy ----------
 
         public const int MaxNotes = 4000;
-        const int AnswersHeight = 66;
+        const int AnswersHeight = 66, ProgressHeight = 22;
 
         const int StripHeight = 70;
 
@@ -587,10 +618,41 @@ namespace AgentXP
             }
             answers.ResumeLayout();
 
-            // Od dołu: pole tekstowe, odpowiedzi, obrazy; reszta miejsca dla rozmowy.
+            Relayout();
+        }
+
+        /// Pasek pracy agenta nad polem tekstowym: widać, że coś się dzieje, od kiedy i co.
+        void ShowProgress()
+        {
+            ThreadInfo t = Find(current);
+            DateTime since;
+            bool on = t != null && busySince.TryGetValue(current, out since);
+            if (on)
+            {
+                since = busySince[current];
+                TimeSpan d = DateTime.Now - since;
+                dots = (dots + 1) % 4;
+                string text = t.Asks ? L.T("Agent czeka na Twoją odpowiedź")
+                    : L.T("Agent pracuje") + new string('.', dots) + new string(' ', 3 - dots);
+                text += "   " + (int)d.TotalMinutes + ":" + d.Seconds.ToString("00");
+                if (activity != "") text += "   ·   " + activity;
+                if (!t.Asks && (DateTime.Now - lastEvent).TotalSeconds > 45) text += "   (" + L.T("dłuższe zadania mogą potrwać kilka minut") + ")";
+                progress.Text = text;
+            }
+            else activity = "";
+            if (progress.Visible == on) return;
+            progress.Visible = on;
+            Relayout();
+        }
+
+        void Relayout()
+        {
+            List<byte[]> l = PicturesOf(current);
+            // Od dołu: pole tekstowe, odpowiedzi, obrazy, praca agenta; reszta miejsca dla rozmowy.
             int y = input.Top - 8;
             if (question != null) { y -= AnswersHeight; answers.Top = y; }
             if (l.Count > 0) { y -= StripHeight; strip.Top = y; }
+            if (progress.Visible) { y -= ProgressHeight; progress.Top = y; }
             answers.Visible = question != null;
             strip.Visible = l.Count > 0;
             if (chat.Height == y - chat.Top) return;

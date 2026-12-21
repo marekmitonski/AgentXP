@@ -169,6 +169,17 @@ namespace AgentXP
             Tool("run_command", "Run a cmd.exe command on the OLD computer and return its output. The user is normally asked for consent. Commands must exist on that Windows version.",
                 "*command|string|Command line", "cwd|string|Working folder (full path in a shared folder)", "timeout|integer|Seconds, default 120, max 1800"),
             Tool("take_screenshot", "See the whole screen of the OLD computer as a picture (the AgentXP window is hidden for it). Use it when the user talks about something visible: an error message, a window, a program. The user is normally asked for consent."),
+            Tool("screen_click", "Click on the OLD computer's screen. x and y are pixels in your latest screenshot. Returns a new screenshot.",
+                "*x|integer|X in the latest screenshot", "*y|integer|Y in the latest screenshot", "button|string|left (default) or right",
+                "double|boolean|Double click", "*why|string|What you click and why, in the user's language, e.g. OK button in the printer window"),
+            Tool("screen_drag", "Drag with the left mouse button on the OLD computer's screen. Returns a new screenshot.",
+                "*x|integer|Start X", "*y|integer|Start Y", "*to_x|integer|End X", "*to_y|integer|End Y", "*why|string|What and why, in the user's language"),
+            Tool("screen_scroll", "Turn the mouse wheel over a point on the OLD computer's screen. Returns a new screenshot.",
+                "*x|integer|X", "*y|integer|Y", "*amount|integer|Wheel steps: positive scrolls down, negative up", "*why|string|What and why, in the user's language"),
+            Tool("screen_type", "Type text into the focused window on the OLD computer. Use \n for Enter. Returns a new screenshot.",
+                "*text|string|Text to type", "*why|string|Where you type and why, in the user's language"),
+            Tool("screen_key", "Press a key or a key combination on the OLD computer, e.g. enter, esc, tab, alt+f4, ctrl+s, win. Returns a new screenshot.",
+                "*keys|string|Keys joined with +", "*why|string|What and why, in the user's language"),
             Tool("ask_user", "Ask the user a question and wait for the answer. They see one button per option and can also type their own answer. Use it when you need a decision.",
                 "*question|string|The question, in the user's language", "*options|array|2 to 6 short ready answers"),
             Tool("copy_to_workspace", "Copy a file or a whole folder from the old computer into your workspace on the new computer, so the built-in tools can work on it.",
@@ -180,7 +191,8 @@ namespace AgentXP
         static readonly Dictionary<string, string> Labels = new Dictionary<string, string> {
             { "pc_info", "Sprawdzam komputer" }, { "list_dir", "Przeglądam" }, { "read_file", "Czytam" }, { "write_file", "Zapisuję" },
             { "edit_file", "Zmieniam" }, { "find_files", "Szukam w" }, { "make_dir", "Tworzę folder" }, { "delete_path", "Usuwam" },
-            { "move_path", "Przenoszę" }, { "copy_path", "Kopiuję" }, { "run_command", "Uruchamiam" }, { "take_screenshot", "Oglądam ekran" },
+            { "move_path", "Przenoszę" }, { "copy_path", "Kopiuję" }, { "run_command", "Uruchamiam" }, { "take_screenshot", "Oglądam ekran" }, { "screen_click", "Klikam" }, { "screen_drag", "Przeciągam" },
+            { "screen_scroll", "Przewijam" }, { "screen_type", "Piszę" }, { "screen_key", "Naciskam" },
             { "copy_to_workspace", "Pobieram na Windows 11" }, { "copy_from_workspace", "Odsyłam z Windows 11" } };
 
         // ---------- wykonanie ----------
@@ -193,7 +205,8 @@ namespace AgentXP
         Obj CallTool(string name, Obj a)
         {
             string path = S(a, "path");
-            string shown = name == "run_command" ? S(a, "command") : name == "copy_from_workspace" ? S(a, "local") + " -> " + path
+            string shown = name.StartsWith("screen_") ? S(a, "why") + (name == "screen_type" ? ": " + S(a, "text") : name == "screen_key" ? " (" + S(a, "keys") + ")" : "")
+                : name == "run_command" ? S(a, "command") : name == "copy_from_workspace" ? S(a, "local") + " -> " + path
                 : S(a, "to") != "" ? path + " -> " + S(a, "to") : path;
             if (name == "ask_user")
                 try
@@ -210,7 +223,11 @@ namespace AgentXP
             label = L.T(label);
             agent.Say("info", "  " + label + (shown == "" ? "" : ": " + shown) + "\n");
             pc.Server.Write(pc.Name + " " + label + ": " + shown);
-            try { return new Obj { { "content", new object[] { Do(name, a, path) } } }; }
+            try
+            {
+                var r = Do(name, a, path);
+                return new Obj { { "content", r as object[] ?? new object[] { r } } };
+            }
             catch (Exception e)
             {
                 pc.Server.Write("   " + L.F("nie udało się: {0}", e.Message));
@@ -220,7 +237,7 @@ namespace AgentXP
 
         static Msg Op(string op, string path) { return new Msg("req").Set("op", op).Set("path", path); }
 
-        Obj Do(string name, Obj a, string path)
+        object Do(string name, Obj a, string path)
         {
             switch (name)
             {
@@ -240,7 +257,14 @@ namespace AgentXP
                     var r = agent.Call(Op("run", "").Set("command", S(a, "command")).Set("cwd", S(a, "cwd")).Set("timeout", I(a, "timeout", 0)));
                     return Text((r.Num("timedout") == 1 ? "TIMED OUT, process killed" : "Exit code: " + r.Num("exit")) + "\n"
                         + Cut(Encoding.GetEncoding(pc.Oem).GetString(r.Bytes("data")).Replace("\r\n", "\n")));
-                case "take_screenshot": return Picture(agent.Call(Op("screen", "")).Bytes("data"));
+                case "take_screenshot": return Shot(agent.Call(Op("screen", "")));
+                case "screen_click":
+                    return Steer(Op("input", "").Set("action", "click").Set("x", X(a, "x")).Set("y", Y(a, "y"))
+                        .Set("button", S(a, "button") == "right" ? "right" : "left").Set("double", S(a, "double") == "True" ? 1 : 0));
+                case "screen_drag": return Steer(Op("input", "").Set("action", "drag").Set("x", X(a, "x")).Set("y", Y(a, "y")).Set("x2", X(a, "to_x")).Set("y2", Y(a, "to_y")));
+                case "screen_scroll": return Steer(Op("input", "").Set("action", "scroll").Set("x", X(a, "x")).Set("y", Y(a, "y")).Set("amount", Math.Max(-30, Math.Min(30, I(a, "amount", 3)))));
+                case "screen_type": return Steer(Op("input", "").Set("action", "type").Set("text", S(a, "text")));
+                case "screen_key": return Steer(Op("input", "").Set("action", "key").Set("keys", S(a, "keys")));
                 case "copy_to_workspace": return Download(path, S(a, "local"));
                 case "copy_from_workspace": return Upload(S(a, "local"), path);
                 default: throw new IOException("Unknown tool: " + name);
@@ -306,13 +330,45 @@ namespace AgentXP
             return Text("[" + enc.WebName + (enc.GetPreamble().Length > 0 ? " with BOM" : "") + ", lines " + (start + 1) + "-" + i + " of " + lines.Length + "]\n" + sb);
         }
 
-        static Obj Picture(byte[] b)
+        // Agent klika w pikselach ostatniego zrzutu, a stary komputer potrzebuje pikseli ekranu.
+        double kx, ky;
+        int ox, oy, shotW, shotH;
+
+        int X(Obj a, string k) { return Coord(I(a, k, -1), shotW, ox, kx); }
+        int Y(Obj a, string k) { return Coord(I(a, k, -1), shotH, oy, ky); }
+
+        static int Coord(int v, int max, int origin, double k)
+        {
+            if (max == 0) throw new IOException("Take a screenshot first (take_screenshot).");
+            if (v < 0 || v >= max) throw new IOException("Coordinate " + v + " is outside the screenshot (0-" + (max - 1) + ").");
+            return origin + (int)Math.Round((v + 0.5) * k);
+        }
+
+        object[] Steer(Msg q) { return Shot(agent.Call(q)); }
+
+        object[] Shot(Msg r)
+        {
+            int w, h;
+            var img = Picture(r.Bytes("data"), out w, out h);
+            if (r.Num("sw") > 0)
+            {
+                shotW = w; shotH = h;
+                ox = (int)r.Num("sx"); oy = (int)r.Num("sy");
+                kx = r.Num("sw") / (double)w; ky = r.Num("sh") / (double)h;
+            }
+            return new object[] { img, Text("Screenshot " + w + "x" + h + " px. Use these pixels for screen_* tools.") };
+        }
+
+        static Obj Picture(byte[] b) { int w, h; return Picture(b, out w, out h); }
+
+        static Obj Picture(byte[] b, out int width, out int height)
         {
             using (var src = Image.FromStream(new MemoryStream(b)))
             {
                 double k = Math.Min(1.0, 1568.0 / Math.Max(src.Width, src.Height));
                 using (var bmp = new Bitmap(Math.Max(1, (int)(src.Width * k)), Math.Max(1, (int)(src.Height * k))))
                 {
+                    width = bmp.Width; height = bmp.Height;
                     using (var g = Graphics.FromImage(bmp))
                     {
                         g.Clear(Color.White);

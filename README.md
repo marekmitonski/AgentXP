@@ -30,6 +30,7 @@ Nie ma instalatora, każdy program to jeden plik.
 - trudniejsze pliki (PDF, Office) pobiera na Windows 11, tam je obrabia i odsyła wynik
 - szuka informacji w internecie, także gdy stary komputer nie ma do niego dostępu
 - na Twoją prośbę ogląda ekran starego komputera, np. żeby odczytać komunikat błędu
+- klika i pisze w oknach starego komputera, gdy zadania nie da się zrobić na plikach (po Twojej zgodzie)
 - zna Twoje stałe instrukcje dla danego komputera, np. gdzie są faktury i czego nie ruszać
 
 **Rozmowa na dwóch komputerach**
@@ -123,6 +124,11 @@ Pisz na dole okna i naciśnij Enter (Shift+Enter to nowa linia). Na pole tekstow
   Działa do zamknięcia programu na starym komputerze.
 - **Ekran** (na serwerze, w zakładce **Rozmowy**): pokazuje ekran starego komputera, odświeżany mniej więcej co sekundę. To sam podgląd, bez sterowania.
   Na starym komputerze trzeba się za każdym razem zgodzić. Przez cały czas widać tam czerwony pasek z przyciskiem **Przerwij**.
+- **Praca agenta**: nad polem tekstowym widać, że agent pracuje, od ilu sekund i co właśnie robi (np. „Czytam: C:\Dane\a.txt”).
+- **Sterowanie**: agent może klikać, przewijać i pisać na starym komputerze, np. żeby zmienić ustawienie w Panelu sterowania.
+  Najpierw pyta o zgodę, która obowiązuje do końca jego odpowiedzi. Okno AgentXP chowa się wtedy na pasek zadań, a na górze ekranu
+  jest czerwony pasek z przyciskiem **Zatrzymaj agenta**. Każde kliknięcie widać w rozmowie razem z opisem, co agent klika i dlaczego.
+  Każdy krok trwa kilka sekund, a agent może czasem chybić, ale zwykle sam to zauważa na kolejnym zrzucie.
 - **Agent i ekran**: napisz np. „wyskoczył mi błąd, co to?”. Agent zrobi zrzut ekranu po Twojej zgodzie, a okno AgentXP na ten moment zniknie.
 - O zgodę program pyta zawsze na starym komputerze, także gdy polecenie napisano na Windows 11.
 - Każda rozmowa ma swój **model**. Lista pochodzi z zalogowanego konta, a przy odpowiedzi widać, który model jej udzielił.
@@ -134,7 +140,8 @@ Pisz na dole okna i naciśnij Enter (Shift+Enter to nowa linia). Na pole tekstow
 - Domyślnie klient pyta o zgodę na uruchomienie polecenia i na usunięcie. Można też włączyć pytanie o każdą zmianę.
 - **Zatwierdzone polecenie może sięgnąć poza udostępnione foldery**, dlatego czytaj je przed kliknięciem „Zezwól”.
 - Zrzut ekranu zrobiony przez agenta trafia do Claude razem ze wszystkim, co widać, także spoza udostępnionych folderów.
-  Przy ustawieniu „Nie pytaj o nic” agent robi zrzuty bez pytania. Podgląd przyciskiem **Ekran** nie trafia do Claude i zawsze wymaga zgody.
+  Przy ustawieniu „Nie pytaj o nic” agent robi zrzuty i steruje myszą bez pytania.
+- Sterujący agent może zrobić to samo co Ty, także poza udostępnionymi folderami. Ruch myszą go nie zatrzyma, służy do tego przycisk **Zatrzymaj agenta** lub **Stop**. Podgląd przyciskiem **Ekran** nie trafia do Claude i zawsze wymaga zgody.
 - „Wyjaśnij prostym językiem” to opinia AI, która może się mylić. Nie zastępuje zgody i niczego sama nie zatwierdza.
 - Usunięte pliki trafiają do Kosza. Poprzednie wersje nadpisanych plików (do 50 MB) są w `%APPDATA%\AgentXP\kopie`. Ten folder nie czyści się sam.
 - Nazwę i adres serwera widzi każdy w sieci lokalnej, ale połączyć się można tylko z kodem parowania.
@@ -172,6 +179,6 @@ dwie pierwsze zmienia się w `shared/App.cs`. Niegotowe zmiany trzymaj na osobne
 - `client/` – okno, operacje na plikach i kontrola dostępu (`FileOps.cs`)
 - `server/` – połączenia, zapis rozmów (`Book.cs`), uruchamianie Claude Code (`AgentRunner.cs`), narzędzia agenta (`McpHost.cs`)
 - `shared/jezyki.txt` – tłumaczenia: polski napis, a pod nim pięć języków. `perl test/tlumaczenia.pl` sprawdza, czy są kompletne (robi to też każde wydanie)
-- `test/` – test bez okna (`SmokeTest.cs`) i test, czy napisy mieszczą się w oknach we wszystkich językach (`OknaTest.cs`)
+- `test/` – test bez okna (`SmokeTest.cs`), test myszy i klawiatury (`WejscieTest.cs`) i test, czy napisy mieszczą się w oknach we wszystkich językach (`OknaTest.cs`)
 
 Ustawienia są w `%APPDATA%\AgentXP`, a pliki robocze agenta w `Dokumenty\AgentXP`.

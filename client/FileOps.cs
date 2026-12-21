@@ -23,14 +23,15 @@ namespace AgentXP
     public class Turn
     {
         public readonly string Thread;
-        public volatile bool Cancelled, WritesAllowed, ScreenAllowed;
+        public volatile bool Cancelled, WritesAllowed, ScreenAllowed, ControlAllowed;
         internal readonly List<Process> Running = new List<Process>();
         internal readonly Journal Journal = new Journal(); // do cofania
         internal readonly Dictionary<string, string> Uploads = new Dictionary<string, string>();
         public Turn(string thread) { Thread = thread; }
     }
 
-    public delegate byte[] ScreenHandler();
+    public delegate Msg ScreenHandler();
+    public delegate Msg SteerHandler(string thread, Msg q);
 
     public class OpError : Exception { public OpError(string m) : base(m) { } }
 
@@ -40,6 +41,7 @@ namespace AgentXP
 
         public ApproveHandler Approve;          // pokazuje okno z pytaniem
         public ScreenHandler TakeScreen;        // zrzut dla agenta
+        public SteerHandler Steer;              // mysz i klawiatura, zwraca zrzut po ruchu
         public volatile int Mode = AskDangerous;
 
         List<Share> shares = new List<Share>();
@@ -124,12 +126,26 @@ namespace AgentXP
                 case "run": Run(q, r); break;
                 case "screen":
                     if (TakeScreen == null) throw new OpError("Zrzut ekranu jest niedostępny.");
-                    if (Mode != AskNever && !turn.ScreenAllowed)
+                    if (Mode != AskNever && !turn.ScreenAllowed && !turn.ControlAllowed)
                         Ask("screen", L.T("Pokazać agentowi zrzut ekranu?") + "\r\n\r\n" + L.T("Do Claude trafi wszystko, co jest teraz na ekranie, także spoza udostępnionych folderów."));
-                    r.Set("data", TakeScreen());
+                    Shot(TakeScreen(), r);
+                    break;
+                case "input":
+                    if (Steer == null) throw new OpError("Sterowanie jest niedostępne.");
+                    if (Mode != AskNever && !turn.ControlAllowed)
+                        Ask("control", L.T("Pozwolić agentowi sterować myszą i klawiaturą tego komputera do końca tej odpowiedzi?") + "\r\n\r\n"
+                            + L.T("Agent może wtedy zrobić to samo co Ty, także poza udostępnionymi folderami. Na górze ekranu będzie czerwony pasek z przyciskiem do zatrzymania."));
+                    turn.ControlAllowed = true;
+                    CheckCancelled();
+                    Shot(Steer(turn.Thread, q), r);
                     break;
                 default: throw new OpError("Nieznana operacja: " + q.Str("op"));
             }
+        }
+
+        static void Shot(Msg from, Msg to)
+        {
+            to.Set("data", from.Bytes("data")).Set("sx", from.Num("sx")).Set("sy", from.Num("sy")).Set("sw", from.Num("sw")).Set("sh", from.Num("sh"));
         }
 
         // ---------- zgody ----------
