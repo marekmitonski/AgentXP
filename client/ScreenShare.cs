@@ -142,7 +142,7 @@ namespace AgentXP
                 FormBorderStyle = FormBorderStyle.None;
                 StartPosition = FormStartPosition.Manual;
                 ShowInTaskbar = false;
-                BackColor = Color.Firebrick;
+                BackColor = Theme.Danger;
                 Label l = new Label();
                 l.Text = text;
                 l.ForeColor = Color.White;
@@ -151,7 +151,7 @@ namespace AgentXP
                 Controls.Add(l);
                 Button b = new Button();
                 b.Text = L.T("Przerwij");
-                b.BackColor = SystemColors.Control;
+                Theme.Plain(b);
                 b.SetBounds(l.Right + 10, 3, 96, 24);
                 b.Click += delegate { stop(); };
                 Controls.Add(b);

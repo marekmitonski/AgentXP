@@ -27,6 +27,7 @@ namespace AgentXP
             App.FinishUpdate(args);
             L.Init(ServerCore.SavedLanguage());
             Application.EnableVisualStyles();
+            Theme.Accent = Color.FromArgb(30, 138, 90);
             Application.SetCompatibleTextRenderingDefault(false);
             var core = new ServerCore();
             var form = new ServerForm(core);
@@ -204,6 +205,7 @@ namespace AgentXP
             ShowClients();
             ShowBooks();
             if (core.Books.Count == 0) tabs.SelectedTab = setupPage;
+            Theme.Apply(this);
             CheckClaude();
         }
 
@@ -229,10 +231,10 @@ namespace AgentXP
             screen.Click += delegate { ShowScreen(); };
             chatPage.Controls.Add(screen);
             offline.SetBounds(398, 12, 400, 18);
-            offline.ForeColor = Color.Firebrick;
+            offline.ForeColor = Theme.Danger;
             chatPage.Controls.Add(offline);
             panel = new ChatPanel(ChatPanel.FromServer, Font, 0);
-            panel.SetBounds(0, 38, 932, 572);
+            panel.SetBounds(0, 40, 932, 570);
             panel.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             panel.SetOnline(false);
             screen.Enabled = false;
@@ -294,8 +296,8 @@ namespace AgentXP
             if (v == "") return;
             bool first = !Text.Contains(v);
             update.Text = L.F("Zainstaluj {0}", v);
-            update.Font = new Font(Font, FontStyle.Bold);
-            updateInfo.ForeColor = Color.Green;
+            Theme.Primary(update);
+            updateInfo.ForeColor = Theme.Good;
             Text = Title + " - " + L.F("jest nowa wersja {0}", v);
             if (first && tray.Visible) tray.ShowBalloonTip(10000, "AgentXP", L.F("jest nowa wersja {0}", v), ToolTipIcon.Info);
         }
@@ -367,7 +369,7 @@ namespace AgentXP
         {
             var l = core.Clients;
             clients.Text = L.F("Połączone komputery: {0}", l.Count == 0 ? L.T("brak") : string.Join(", ", l.Select(c => c.Name + " (" + c.Ip + ")")));
-            clients.ForeColor = l.Count == 0 ? SystemColors.ControlText : Color.Green;
+            clients.ForeColor = l.Count == 0 ? SystemColors.ControlText : Theme.Good;
         }
 
         void CheckClaude()
@@ -384,7 +386,7 @@ namespace AgentXP
                     else { ok = Claude.LoggedIn(exe); t = ok ? L.T("Claude: gotowy, konto zalogowane") : L.T("Claude: trzeba się zalogować"); }
                 }
                 catch (Exception e) { t = "Claude: " + e.Message; }
-                Ui(() => { claude.Text = t; claude.ForeColor = ok ? Color.Green : Color.Firebrick; });
+                Ui(() => { claude.Text = t; claude.ForeColor = ok ? Theme.Good : Theme.Danger; });
                 if (!ok) return;
                 try
                 {

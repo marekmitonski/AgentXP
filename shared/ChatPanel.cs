@@ -144,6 +144,7 @@ namespace AgentXP
             Place(chat, "", 8, 30, 582, 390, TL | BR);
             chat.ReadOnly = true;
             chat.BackColor = Color.White;
+            Theme.Pad(chat, 10, 6);
             chat.Font = new Font(font.FontFamily, 9.75f);
             chat.LinkClicked += delegate(object s, LinkClickedEventArgs e)
             {
@@ -195,12 +196,15 @@ namespace AgentXP
             send.Click += delegate { SendChat(); };
             Place(stop, "Stop", 498, canSnip ? 486 : 482, 92, canSnip ? 24 : 28, BR);
             stop.Click += delegate { Send(Cmd("stop")); };
+            Theme.Primary(send);
             right.Controls.AddRange(new Control[] { model, notes, undo, chat, strip, answers, input, send, snip, stop });
 
             left.Dock = DockStyle.Left;
             right.Dock = DockStyle.Fill;
             Controls.Add(right);
             Controls.Add(left);
+            Theme.Apply(this);
+            stop.ForeColor = Theme.Danger;
             UpdateButtons();
         }
 
@@ -466,6 +470,8 @@ namespace AgentXP
                 ok.DialogResult = DialogResult.OK;
                 no.DialogResult = DialogResult.Cancel;
                 d.Controls.AddRange(new Control[] { b, l, ok, no });
+                Theme.Apply(d);
+                Theme.Primary(ok);
                 d.CancelButton = no;
                 if (d.ShowDialog(this) == DialogResult.OK) Send(new Msg("notes").Set("text", b.Text.Replace("\r\n", "\n").Trim()));
             }
@@ -574,6 +580,9 @@ namespace AgentXP
                 b.Text = (text.Length > 70 ? text.Substring(0, 70) + "..." : text).Replace("&", "&&");
                 tip.SetToolTip(b, text);
                 b.Click += delegate { BeginInvoke(new MethodInvoker(delegate { Answer(text); })); };
+                Theme.Plain(b);
+                b.FlatAppearance.BorderColor = Theme.Accent;
+                b.ForeColor = Theme.Accent;
                 answers.Controls.Add(b);
             }
             answers.ResumeLayout();
@@ -647,6 +656,8 @@ namespace AgentXP
                 ok.DialogResult = DialogResult.OK;
                 no.DialogResult = DialogResult.Cancel;
                 d.Controls.AddRange(new Control[] { b, ok, no });
+                Theme.Apply(d);
+                Theme.Primary(ok);
                 d.AcceptButton = ok;
                 d.CancelButton = no;
                 if (d.ShowDialog(this) == DialogResult.OK && b.Text.Trim() != "")
@@ -684,7 +695,7 @@ namespace AgentXP
             if (kind == "agent" && author != speaker)
             {
                 speaker = author;
-                Append("naglowek", "Claude" + (author == "" ? "" : " (" + author + ")") + "\n");
+                Append("naglowek", "Claude" + (author == "" ? "" : " (" + author + ")") + "\n", true);
             }
             Append(kind, text);
         }
@@ -699,9 +710,10 @@ namespace AgentXP
             if (chat.TextLength > 2000000) { chat.Clear(); shown.Clear(); } // stary komputer, mało pamięci
             chat.SelectionStart = chat.TextLength;
             chat.SelectionLength = 0;
-            chat.SelectionColor = kind == "user-pc" ? Color.Navy : kind == "user-serwer" ? Color.DarkGreen
-                : kind == "error" ? Color.Firebrick : kind == "ask" ? Color.Purple : kind == "agent" ? Color.Black : Color.Gray;
-            chat.SelectionBackColor = kind == "user-pc" ? Color.FromArgb(232, 240, 254) : kind == "user-serwer" ? Color.FromArgb(230, 246, 232) : Color.White;
+            chat.SelectionColor = kind == "user-pc" ? Color.FromArgb(30, 58, 138) : kind == "user-serwer" ? Color.FromArgb(20, 83, 45)
+                : kind == "error" ? Theme.Danger : kind == "ask" ? Color.FromArgb(109, 40, 217) : kind == "agent" ? Theme.Text
+                : kind == "naglowek" ? Color.FromArgb(55, 65, 81) : Theme.Muted;
+            chat.SelectionBackColor = kind == "user-pc" ? Color.FromArgb(234, 241, 254) : kind == "user-serwer" ? Color.FromArgb(232, 245, 236) : Color.White;
             using (Font f = new Font(chat.Font, strong ? FontStyle.Bold : FontStyle.Regular)) chat.SelectionFont = f;
             chat.AppendText(text);
             atLineStart = text.EndsWith("\n");

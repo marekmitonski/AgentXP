@@ -15,6 +15,7 @@ namespace AgentXP
         {
             App.FinishUpdate(args);
             Application.EnableVisualStyles();
+            Theme.Accent = Color.FromArgb(47, 111, 219);
             Application.SetCompatibleTextRenderingDefault(false);
             string lang = "";
             foreach (KeyValuePair<string, string> kv in Ini.Load("klient.ini")) if (kv.Key == "jezyk") lang = kv.Value;
@@ -56,7 +57,7 @@ namespace AgentXP
 
             BuildTop();
             panel = new ChatPanel(ChatPanel.FromPc, Font, 236);
-            panel.SetBounds(0, 38, 880, 562);
+            panel.SetBounds(0, 40, 880, 562);
             panel.Anchor = TL | AnchorStyles.Right | AnchorStyles.Bottom;
             panel.Post = PostChat;
             panel.TakeSnip = delegate { return Snip.Take(this); };
@@ -64,6 +65,7 @@ namespace AgentXP
             Controls.Add(panel);
             BuildFolders(panel.Extra);
             LoadSettings();
+            Theme.Apply(this);
 
             core.OnStatus = delegate(string t, bool c) { Ui(delegate { SetStatus(t, c); }); };
             core.OnMessage = delegate(Msg m) { Ui(delegate { FromServer(m); }); };
@@ -127,7 +129,11 @@ namespace AgentXP
                 App.Restart();
                 Close();
             };
-            Controls.AddRange(new Control[] { servers, status, language });
+            Panel top = Theme.Header(38);
+            top.SetBounds(0, 0, 880, 38);
+            top.Anchor = TL | AnchorStyles.Right;
+            top.Controls.AddRange(new Control[] { servers, status, language });
+            Controls.Add(top);
         }
 
         void BuildFolders(Panel p)
@@ -284,7 +290,7 @@ namespace AgentXP
         void SetStatus(string t, bool c)
         {
             status.Text = t;
-            status.ForeColor = c ? Color.Green : Color.Firebrick;
+            status.ForeColor = c ? Theme.Good : Theme.Danger;
             online = c;
             panel.SetOnline(c);
             if (c) return;
@@ -437,6 +443,8 @@ namespace AgentXP
                 Place(no, L.T("Odmów"), 420, 246, 90, 26, BR);
                 no.DialogResult = DialogResult.No;
                 d.Controls.AddRange(new Control[] { t, explain, why, yes, all, no });
+                Theme.Apply(d);
+                Theme.Primary(yes);
                 d.CancelButton = no; // celowo bez AcceptButton: Enter podczas pisania nie może wyrazić zgody
                 openDialog = d;
                 openDialogThread = turn.Thread;

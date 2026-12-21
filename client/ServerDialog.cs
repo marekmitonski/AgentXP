@@ -63,6 +63,8 @@ namespace AgentXP
             no.SetBounds(400, 288, 88, 28);
             no.DialogResult = DialogResult.Cancel;
             Controls.AddRange(new Control[] { info, list, address, code, ok, no });
+            Theme.Apply(this);
+            Theme.Primary(ok);
             AcceptButton = ok;
             CancelButton = no;
 
