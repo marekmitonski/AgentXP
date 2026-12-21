@@ -3,6 +3,7 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 [assembly: AssemblyFileVersion(AgentXP.App.Version)]
@@ -12,6 +13,16 @@ namespace AgentXP
     public static class App
     {
         public const string Version = "1.6.0"; // trzecią liczbę nadaje GitHub przy wydaniu (.github/workflows/wydanie.yml)
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Auto)]
+        static extern bool DeleteFile(string name);
+
+        /// Plik pobrany przeglądarką ma znacznik "z internetu". Przez niego Windows przy autostarcie
+        /// pokazuje okienko "czy na pewno uruchomić?" i program nie startuje, dopóki ktoś nie kliknie.
+        public static void Unblock()
+        {
+            try { DeleteFile(Application.ExecutablePath + ":Zone.Identifier"); } catch { }
+        }
 
         /// Czy a jest nowsza niż b. Nieczytelny numer nigdy nie jest nowszy.
         public static bool Newer(string a, string b)

@@ -137,7 +137,8 @@ namespace AgentXP
                             + L.T("Agent może wtedy zrobić to samo co Ty, także poza udostępnionymi folderami. Na górze ekranu będzie czerwony pasek z przyciskiem do zatrzymania."));
                     turn.ControlAllowed = true;
                     CheckCancelled();
-                    Shot(Steer(turn.Thread, q), r);
+                    Msg shot = Steer(turn.Thread, q);
+                    if (shot != null) Shot(shot, r);
                     break;
                 default: throw new OpError("Nieznana operacja: " + q.Str("op"));
             }

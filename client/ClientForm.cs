@@ -14,6 +14,7 @@ namespace AgentXP
         static void Main(string[] args)
         {
             App.FinishUpdate(args);
+            App.Unblock();
             Application.EnableVisualStyles();
             Theme.Accent = Color.FromArgb(47, 111, 219);
             Application.SetCompatibleTextRenderingDefault(false);
@@ -389,8 +390,15 @@ namespace AgentXP
                 case "key": Input.Keys(q.Str("keys")); break;
                 default: throw new OpError("Nieznana czynność: " + a);
             }
-            System.Threading.Thread.Sleep(900); // okna muszą się odmalować przed zrzutem
-            return screen.ForAgent();
+            if (q.Num("noshot") == 1)
+            {
+                System.Threading.Thread.Sleep(400); // kolejny krok z tej samej serii: stare programy muszą nadążyć
+                return null;
+            }
+            bool hidden = false;
+            Invoke(new MethodInvoker(delegate { hidden = WindowState == FormWindowState.Minimized; }));
+            if (!hidden) return screen.ForAgent(); // ktoś przywrócił okno: na chwilę je ukryj
+            using (Bitmap b = ScreenShare.Settled()) return ScreenShare.Pack(b);
         }
 
         void StartControl(string thread)

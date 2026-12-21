@@ -3,6 +3,7 @@
 using System;
 using System.Drawing;
 using System.Drawing.Imaging;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows.Forms;
 
@@ -52,6 +53,52 @@ namespace AgentXP
             finally { if (hide) owner.Show(); else owner.Opacity = opacity; }
         }
 
+        public static Msg Pack(Bitmap b)
+        {
+            Rectangle s = SystemInformation.VirtualScreen; // współrzędne, w których agent potem klika
+            return new Msg("shot").Set("data", Pictures.ForAgent(b)).Set("sx", s.X).Set("sy", s.Y).Set("sw", s.Width).Set("sh", s.Height);
+        }
+
+        /// Zrzut po ruchu agenta: czeka, aż ekran przestanie się zmieniać (od 0,5 do ok. 2 s),
+        /// zamiast zawsze czekać tyle samo. Woła się z wątku operacji.
+        public static Bitmap Settled()
+        {
+            Thread.Sleep(300);
+            Bitmap last = Shot();
+            int[] lp = Pixels(last);
+            for (int i = 0; i < 8; i++)
+            {
+                Thread.Sleep(200);
+                Bitmap b = Shot();
+                int[] p = Pixels(b);
+                bool same = Same(lp, p);
+                last.Dispose();
+                last = b;
+                lp = p;
+                if (same) break;
+            }
+            return last;
+        }
+
+        static int[] Pixels(Bitmap b)
+        {
+            BitmapData d = b.LockBits(new Rectangle(0, 0, b.Width, b.Height), ImageLockMode.ReadOnly, PixelFormat.Format32bppRgb);
+            try
+            {
+                int[] p = new int[d.Stride / 4 * b.Height];
+                Marshal.Copy(d.Scan0, p, 0, p.Length);
+                return p;
+            }
+            finally { b.UnlockBits(d); }
+        }
+
+        static bool Same(int[] a, int[] b)
+        {
+            if (a.Length != b.Length) return false;
+            for (int i = 0; i < a.Length; i++) if (a[i] != b[i]) return false;
+            return true;
+        }
+
         /// Zrzut dla agenta. Wywoływane z wątku operacji, zgoda jest już sprawdzona.
         public Msg ForAgent()
         {
@@ -61,9 +108,7 @@ namespace AgentXP
             {
                 try
                 {
-                    Rectangle s = SystemInformation.VirtualScreen; // współrzędne, w których agent potem klika
-                    using (Bitmap b = Behind(owner, Shot))
-                        r = new Msg("shot").Set("data", Pictures.Prepare(b)).Set("sx", s.X).Set("sy", s.Y).Set("sw", s.Width).Set("sh", s.Height);
+                    using (Bitmap b = Behind(owner, Shot)) r = Pack(b);
                 }
                 catch (Exception e) { error = e; }
             }));

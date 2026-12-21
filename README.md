@@ -135,7 +135,9 @@ Pisz na dole okna i naciśnij Enter (Shift+Enter to nowa linia). Na pole tekstow
 - **Sterowanie**: agent może klikać, przewijać i pisać na starym komputerze, np. żeby zmienić ustawienie w Panelu sterowania.
   Najpierw pyta o zgodę, która obowiązuje do końca jego odpowiedzi. Okno AgentXP chowa się wtedy na pasek zadań, a na górze ekranu
   jest czerwony pasek z przyciskiem **Zatrzymaj agenta**. Każde kliknięcie widać w rozmowie razem z opisem, co agent klika i dlaczego.
-  Każdy krok trwa kilka sekund, a agent może czasem chybić, ale zwykle sam to zauważa na kolejnym zrzucie.
+  Kilka oczywistych kroków (np. kliknij pole, wpisz tekst, Enter) agent robi naraz i ogląda ekran dopiero na końcu, a zrzut wysyła się,
+  gdy ekran przestanie się zmieniać. Najdłużej trwa jednak myślenie modelu: do sterowania ekranem szybszy jest Sonnet niż Opus.
+  Agent może czasem chybić, ale zwykle sam to zauważa na kolejnym zrzucie.
 - **Agent i ekran**: napisz np. „wyskoczył mi błąd, co to?”. Agent zrobi zrzut ekranu po Twojej zgodzie, a okno AgentXP na ten moment zniknie.
 - O zgodę program pyta zawsze na starym komputerze, także gdy polecenie napisano na Windows 11.
 - Każda rozmowa ma swój **model**. Lista pochodzi z zalogowanego konta, a przy odpowiedzi widać, który model jej udzielił.

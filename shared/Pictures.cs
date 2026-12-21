@@ -30,6 +30,12 @@ namespace AgentXP
             return b;
         }
 
+        /// Zrzut dla agenta: mniejszy obraz to szybsze kodowanie na starym komputerze i szybsza odpowiedź modelu.
+        public static byte[] ForAgent(Image i)
+        {
+            using (Bitmap b = Scale(i, 1280)) return Jpeg(b, 80);
+        }
+
         public static byte[] Jpeg(Image i, long quality)
         {
             foreach (ImageCodecInfo c in ImageCodecInfo.GetImageEncoders())

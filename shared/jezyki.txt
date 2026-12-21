@@ -1540,3 +1540,9 @@ Agent przeczyta to przy następnym kroku. Strzałka obok: wyślij dopiero po zak
 	El agente lo leerá en el siguiente paso. Flecha de al lado: enviar solo al terminar el trabajo.
 	L'agent le lira à la prochaine étape. Flèche à côté : envoyer seulement à la fin du travail.
 	O agente vai ler isto no próximo passo. Seta ao lado: enviar só quando o trabalho terminar.
+Wykonuję kroki
+	Doing steps
+	Führe Schritte aus
+	Realizando pasos
+	Étapes
+	A executar passos

@@ -149,6 +149,75 @@ namespace AgentXP
                 { "inputSchema", new Obj { { "type", "object" }, { "properties", props }, { "required", req } } } };
         }
 
+        static Obj StepsTool()
+        {
+            var t = Tool("screen_steps", "Do several mouse and keyboard steps on the OLD computer in one call and get one screenshot at the end. " +
+                "Every tool call costs a lot of time, so use this whenever the latest screenshot already tells you the next steps " +
+                "(e.g. click a field, type text, press enter). Coordinates are pixels in your latest screenshot. Returns a new screenshot.",
+                "*steps|array|1 to 20 steps, done in order", "*why|string|What you do and why, in the user's language");
+            Func<string, string, Obj> p = (type, desc) => new Obj { { "type", type }, { "description", desc } };
+            var action = p("string", "What to do");
+            action["enum"] = new[] { "click", "double_click", "right_click", "type", "key", "scroll", "wait" };
+            ((Obj)((Obj)((Obj)t["inputSchema"])["properties"])["steps"])["items"] = new Obj {
+                { "type", "object" },
+                { "properties", new Obj {
+                    { "action", action },
+                    { "x", p("integer", "X for click and scroll") }, { "y", p("integer", "Y for click and scroll") },
+                    { "text", p("string", "Text for type; \\n is Enter") }, { "keys", p("string", "Keys for key, e.g. ctrl+s") },
+                    { "amount", p("integer", "Wheel steps for scroll: positive down, negative up") },
+                    { "ms", p("integer", "Milliseconds for wait, at most 5000, e.g. while a program opens") } } },
+                { "required", new[] { "action" } } };
+            return t;
+        }
+
+        object[] Steps(Obj a)
+        {
+            object o;
+            var list = a.TryGetValue("steps", out o) ? o as object[] : null;
+            if (list == null || list.Length == 0) throw new IOException("steps is required.");
+            if (list.Length > 20) throw new IOException("At most 20 steps in one call.");
+            var qs = new List<Msg>(); // null = czekanie
+            var waits = new List<int>();
+            foreach (var item in list) // wszystko sprawdzone, zanim cokolwiek się wykona
+            {
+                var s = item as Obj;
+                if (s == null) throw new IOException("Each step must be an object with an action.");
+                string act = S(s, "action");
+                Msg q = null;
+                int ms = 0;
+                switch (act)
+                {
+                    case "click": case "double_click": case "right_click":
+                        q = Op("input", "").Set("action", "click").Set("x", X(s, "x")).Set("y", Y(s, "y"))
+                            .Set("button", act == "right_click" ? "right" : "left").Set("double", act == "double_click" ? 1 : 0);
+                        break;
+                    case "type": q = Op("input", "").Set("action", "type").Set("text", S(s, "text")); break;
+                    case "key": q = Op("input", "").Set("action", "key").Set("keys", S(s, "keys")); break;
+                    case "scroll":
+                        q = Op("input", "").Set("action", "scroll").Set("x", X(s, "x")).Set("y", Y(s, "y")).Set("amount", Math.Max(-30, Math.Min(30, I(s, "amount", 3))));
+                        break;
+                    case "wait": ms = Math.Max(0, Math.Min(5000, I(s, "ms", 1000))); break;
+                    default: throw new IOException("Unknown action: " + act);
+                }
+                qs.Add(q);
+                waits.Add(ms);
+            }
+            int lastInput = qs.FindLastIndex(x => x != null);
+            for (int i = 0; i < qs.Count; i++)
+                try
+                {
+                    if (qs[i] == null) { Thread.Sleep(waits[i]); continue; }
+                    bool shot = i == lastInput && i == qs.Count - 1;
+                    var r = agent.Call(qs[i].Set("noshot", shot ? 0 : 1));
+                    if (shot) return Shot(r);
+                }
+                catch (Exception e)
+                {
+                    throw new IOException("Step " + (i + 1) + " of " + qs.Count + " failed (the steps before it were done): " + e.Message, e);
+                }
+            return Shot(agent.Call(Op("screen", ""))); // na końcu było czekanie
+        }
+
         const string P = "*path|string|Full path on the old computer, e.g. C:\\Dane\\a.txt";
         static readonly object[] Tools =
         {
@@ -176,10 +245,11 @@ namespace AgentXP
                 "*x|integer|Start X", "*y|integer|Start Y", "*to_x|integer|End X", "*to_y|integer|End Y", "*why|string|What and why, in the user's language"),
             Tool("screen_scroll", "Turn the mouse wheel over a point on the OLD computer's screen. Returns a new screenshot.",
                 "*x|integer|X", "*y|integer|Y", "*amount|integer|Wheel steps: positive scrolls down, negative up", "*why|string|What and why, in the user's language"),
-            Tool("screen_type", "Type text into the focused window on the OLD computer. Use \n for Enter. Returns a new screenshot.",
+            Tool("screen_type", "Type text into the focused window on the OLD computer. Use \\n for Enter. Returns a new screenshot.",
                 "*text|string|Text to type", "*why|string|Where you type and why, in the user's language"),
             Tool("screen_key", "Press a key or a key combination on the OLD computer, e.g. enter, esc, tab, alt+f4, ctrl+s, win. Returns a new screenshot.",
                 "*keys|string|Keys joined with +", "*why|string|What and why, in the user's language"),
+            StepsTool(),
             Tool("ask_user", "Ask the user a question and wait for the answer. They see one button per option and can also type their own answer. Use it when you need a decision.",
                 "*question|string|The question, in the user's language", "*options|array|2 to 6 short ready answers"),
             Tool("copy_to_workspace", "Copy a file or a whole folder from the old computer into your workspace on the new computer, so the built-in tools can work on it.",
@@ -192,7 +262,7 @@ namespace AgentXP
             { "pc_info", "Sprawdzam komputer" }, { "list_dir", "Przeglądam" }, { "read_file", "Czytam" }, { "write_file", "Zapisuję" },
             { "edit_file", "Zmieniam" }, { "find_files", "Szukam w" }, { "make_dir", "Tworzę folder" }, { "delete_path", "Usuwam" },
             { "move_path", "Przenoszę" }, { "copy_path", "Kopiuję" }, { "run_command", "Uruchamiam" }, { "take_screenshot", "Oglądam ekran" }, { "screen_click", "Klikam" }, { "screen_drag", "Przeciągam" },
-            { "screen_scroll", "Przewijam" }, { "screen_type", "Piszę" }, { "screen_key", "Naciskam" },
+            { "screen_scroll", "Przewijam" }, { "screen_type", "Piszę" }, { "screen_key", "Naciskam" }, { "screen_steps", "Wykonuję kroki" },
             { "copy_to_workspace", "Pobieram na Windows 11" }, { "copy_from_workspace", "Odsyłam z Windows 11" } };
 
         // ---------- wykonanie ----------
@@ -275,6 +345,7 @@ namespace AgentXP
                 case "screen_drag": return Steer(Op("input", "").Set("action", "drag").Set("x", X(a, "x")).Set("y", Y(a, "y")).Set("x2", X(a, "to_x")).Set("y2", Y(a, "to_y")));
                 case "screen_scroll": return Steer(Op("input", "").Set("action", "scroll").Set("x", X(a, "x")).Set("y", Y(a, "y")).Set("amount", Math.Max(-30, Math.Min(30, I(a, "amount", 3)))));
                 case "screen_type": return Steer(Op("input", "").Set("action", "type").Set("text", S(a, "text")));
+                case "screen_steps": return Steps(a);
                 case "screen_key": return Steer(Op("input", "").Set("action", "key").Set("keys", S(a, "keys")));
                 case "copy_to_workspace": return Download(path, S(a, "local"));
                 case "copy_from_workspace": return Upload(S(a, "local"), path);
@@ -377,6 +448,12 @@ namespace AgentXP
             using (var src = Image.FromStream(new MemoryStream(b)))
             {
                 double k = Math.Min(1.0, 1568.0 / Math.Max(src.Width, src.Height));
+                if (k >= 1.0 && b.Length > 2 && b[0] == 0xFF && b[1] == 0xD8 && b.Length <= 1000000)
+                {
+                    // gotowy JPEG (np. zrzut ze starego komputera) idzie bez ponownego kodowania
+                    width = src.Width; height = src.Height;
+                    return new Obj { { "type", "image" }, { "data", Convert.ToBase64String(b) }, { "mimeType", "image/jpeg" } };
+                }
                 using (var bmp = new Bitmap(Math.Max(1, (int)(src.Width * k)), Math.Max(1, (int)(src.Height * k))))
                 {
                     width = bmp.Width; height = bmp.Height;

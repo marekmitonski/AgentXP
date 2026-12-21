@@ -27,6 +27,7 @@ namespace AgentXP
         {
             if (args.Length == 2 && args[0] == "--mcp") { McpBridge.Run(args[1]); return; }
             App.FinishUpdate(args);
+            App.Unblock();
             L.Init(ServerCore.SavedLanguage());
             Application.EnableVisualStyles();
             Theme.Accent = Color.FromArgb(30, 138, 90);

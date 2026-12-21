@@ -42,7 +42,7 @@ On Windows 98 and ME commands run through COMMAND.COM, so only simple commands a
 - **Screen** on the server shows the old computer's screen (view only). It asks on the old computer every time and shows a red bar there while viewing.
 - While the agent works you can keep writing: **Add** (or Enter) passes the message to the agent at its next step; the arrow next to it offers **Send when the work is finished**.
 - While the agent works, a line above the text box shows how long it has been working and what it is doing.
-- After you allow it, the agent can click, scroll and type on the old computer until the end of its answer. A red bar with **Stop the agent** is shown at the top of the screen meanwhile.
+- After you allow it, the agent can click, scroll and type on the old computer until the end of its answer. A red bar with **Stop the agent** is shown at the top of the screen meanwhile. Obvious steps (click a field, type, Enter) are done in one go with one screenshot at the end; for screen work Sonnet is faster than Opus.
 - When you ask about something on the screen, the agent can take a screenshot after you allow it. Everything visible is then sent to Claude.
 - The connection is encrypted with a key made from the pairing code. Do not expose port 47800 to the internet.
 - The content of files the agent reads is sent to Claude.
