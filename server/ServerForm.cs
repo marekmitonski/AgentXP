@@ -180,7 +180,7 @@ namespace AgentXP
             Resize += delegate { if (WindowState == FormWindowState.Minimized) HideToTray(); };
             // Po starcie razem z Windows sieć bywa gotowa dopiero po chwili.
             var settle = new System.Windows.Forms.Timer { Interval = 5000 };
-            settle.Tick += delegate { settle.Stop(); ShowAddresses(); if (!claudeReady) CheckClaude(); };
+            settle.Tick += delegate { settle.Stop(); ShowAddresses(); if (!claudeReady) CheckClaude(); CheckFirewall(); };
             NetworkChange.NetworkAddressChanged += delegate { Ui(() => { settle.Stop(); settle.Start(); }); };
             FormClosed += delegate { tray.Dispose(); };
 
@@ -197,6 +197,32 @@ namespace AgentXP
             if (core.Books.Count == 0) tabs.SelectedTab = setupPage;
             Theme.Apply(this);
             CheckClaude();
+            CheckFirewall();
+        }
+
+        bool? blocked;     // ostatni wynik sprawdzenia zapory
+        bool firewallAsked; // pytamy najwyżej raz na uruchomienie
+
+        void CheckFirewall()
+        {
+            string exe = Application.ExecutablePath;
+            Task.Run(() =>
+            {
+                bool b = Zapora.Blocks(exe, Proto.Port);
+                Ui(() =>
+                {
+                    if (blocked == b) return;
+                    blocked = b;
+                    if (!b) return;
+                    core.Write(L.T("Zapora Windows blokuje połączenia ze starych komputerów. Kliknij „Odblokuj w zaporze”."));
+                    if (firewallAsked) return;
+                    firewallAsked = true;
+                    FromTray();
+                    if (MessageBox.Show(this, L.T("Zapora Windows blokuje połączenia do AgentXP-Serwer, więc stare komputery nie mogą się z nim połączyć.") + "\n\n"
+                        + L.T("Odblokować teraz? Windows zapyta o zgodę administratora."), Text, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes)
+                        Firewall();
+                });
+            });
         }
 
         // ---------- rozmowy ----------
@@ -418,11 +444,16 @@ namespace AgentXP
         void Firewall()
         {
             string exe = Application.ExecutablePath;
-            string cmd = "/c netsh advfirewall firewall delete rule name=\"AgentXP-Serwer\" & " +
+            // Reguły blokujące (np. po kliknięciu "Anuluj" w okienku zapory) wygrywają z zezwalającymi, więc znikają wszystkie reguły tego pliku.
+            string cmd = "/c netsh advfirewall firewall delete rule name=all dir=in program=\"" + exe + "\" & netsh advfirewall firewall delete rule name=\"AgentXP-Serwer\" & " +
                 "netsh advfirewall firewall add rule name=\"AgentXP-Serwer\" dir=in action=allow program=\"" + exe + "\" remoteip=localsubnet profile=any";
-            var p = Process.Start(new ProcessStartInfo("cmd.exe", cmd) { Verb = "runas", UseShellExecute = true, WindowStyle = ProcessWindowStyle.Hidden });
+            Process p;
+            try { p = Process.Start(new ProcessStartInfo("cmd.exe", cmd) { Verb = "runas", UseShellExecute = true, WindowStyle = ProcessWindowStyle.Hidden }); }
+            catch (System.ComponentModel.Win32Exception) { core.Write(L.T("Zapora: nie udało się dodać reguły.")); return; } // odmowa w okienku administratora
             p.WaitForExit(20000);
             core.Write(p.HasExited && p.ExitCode == 0 ? L.T("Zapora: dodano zgodę dla sieci lokalnej.") : L.T("Zapora: nie udało się dodać reguły."));
+            blocked = null;
+            CheckFirewall();
         }
     }
 }

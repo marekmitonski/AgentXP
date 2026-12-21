@@ -16,7 +16,7 @@ The windows are available in English, German, Spanish, French, Portuguese and Po
 
 ## Getting started
 
-1. On Windows 11 run `AgentXP-Serwer.exe`. Click **Install / sign in Claude** (if Claude Code is only in the VS Code extension, it offers to add the standalone version), then **Allow in firewall** (once).
+1. On Windows 11 run `AgentXP-Serwer.exe`. Click **Install / sign in Claude** (if Claude Code is only in the VS Code extension, it offers to add the standalone version), then **Allow in firewall** (once). The server checks the firewall at start and after a network change and shows a message if it blocks connections.
    Tick **Start with Windows** if the server should start by itself after you sign in.
 2. On the old computer run `AgentXP-Klient.exe`, choose the server from the list and enter the pairing code shown in the server window.
 3. Click **Add...** and choose the folders the agent may see.

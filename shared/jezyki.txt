@@ -1570,3 +1570,21 @@ Tak: instaluj. Nie: tylko zaloguj ponownie.
 	Sí: instalar. No: solo volver a iniciar sesión.
 	Oui : installer. Non : seulement se reconnecter.
 	Sim: instalar. Não: só iniciar sessão de novo.
+Zapora Windows blokuje połączenia ze starych komputerów. Kliknij „Odblokuj w zaporze”.
+	Windows Firewall blocks connections from the old computers. Click “Allow in firewall”.
+	Die Windows-Firewall blockiert Verbindungen der alten Computer. Klicken Sie auf „Firewall freigeben“.
+	El cortafuegos de Windows bloquea las conexiones de los equipos antiguos. Pulse «Abrir cortafuegos».
+	Le pare-feu Windows bloque les connexions des anciens ordinateurs. Cliquez sur « Autoriser pare-feu ».
+	A Firewall do Windows bloqueia as ligações dos computadores antigos. Clique em «Permitir na firewall».
+Zapora Windows blokuje połączenia do AgentXP-Serwer, więc stare komputery nie mogą się z nim połączyć.
+	Windows Firewall blocks connections to AgentXP-Serwer, so the old computers cannot connect to it.
+	Die Windows-Firewall blockiert Verbindungen zu AgentXP-Serwer, daher können sich die alten Computer nicht verbinden.
+	El Firewall de Windows bloquea las conexiones a AgentXP-Serwer, así que los equipos antiguos no pueden conectarse.
+	Le pare-feu Windows bloque les connexions vers AgentXP-Serwer : les anciens ordinateurs ne peuvent pas s'y connecter.
+	A Firewall do Windows bloqueia as ligações ao AgentXP-Serwer, por isso os computadores antigos não se conseguem ligar.
+Odblokować teraz? Windows zapyta o zgodę administratora.
+	Allow it now? Windows will ask for administrator permission.
+	Jetzt freigeben? Windows fragt nach Administratorrechten.
+	¿Permitir ahora? Windows pedirá permiso de administrador.
+	Autoriser maintenant ? Windows demandera l'autorisation d'un administrateur.
+	Permitir agora? O Windows vai pedir permissão de administrador.

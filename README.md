@@ -60,7 +60,7 @@ Nie ma instalatora, każdy program to jeden plik.
 
 1. Skopiuj i uruchom `AgentXP-Serwer.exe`.
 2. Kliknij **Zainstaluj / zaloguj Claude**, jeśli napis „Claude” nie jest zielony. Więcej w części „Co musi być na serwerze”.
-3. Kliknij **Odblokuj w zaporze** (jednorazowo).
+3. Kliknij **Odblokuj w zaporze** (jednorazowo). Serwer sam sprawdza zaporę przy starcie i po zmianie sieci, a gdy blokuje ona połączenia, wyświetla komunikat.
 4. Zaznacz **Uruchamiaj razem z Windows (w tle)**, jeśli serwer ma startować sam po zalogowaniu. Znajdziesz go wtedy jako ikonę przy zegarze.
    Ustawienie przetrwa aktualizację, a nawet przeniesienie pliku programu: wpis w Windows poprawia się przy każdym starcie.
 
