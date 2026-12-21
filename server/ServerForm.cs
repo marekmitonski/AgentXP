@@ -372,6 +372,7 @@ namespace AgentXP
                 {
                     string exe = Claude.Find(core.Settings.ClaudePath);
                     found = exe;
+                    if (exe != null) core.Write(L.F("Claude Code: {0}", exe));
                     if (exe == null) t = L.T("Claude: nie znaleziono Claude Code");
                     else { ok = Claude.LoggedIn(exe); t = ok ? L.T("Claude: gotowy, konto zalogowane") : L.T("Claude: trzeba się zalogować"); }
                 }
@@ -393,10 +394,18 @@ namespace AgentXP
         {
             string exe = Claude.Find(core.Settings.ClaudePath);
             ProcessStartInfo si;
+            bool fromVsCode = exe != null && exe.IndexOf(@"\.vscode\extensions\", StringComparison.OrdinalIgnoreCase) >= 0;
+            DialogResult answer = DialogResult.No;
             if (exe == null)
+                answer = MessageBox.Show(this, L.T("Pobrać i zainstalować Claude Code z oficjalnej strony claude.ai?"), Text, MessageBoxButtons.YesNo);
+            else if (fromVsCode)
+                answer = MessageBox.Show(this, L.T("Serwer używa teraz Claude Code z wtyczki VS Code. Po odinstalowaniu VS Code albo wtyczki przestanie działać.") + "\n\n"
+                    + L.T("Doinstalować samodzielną wersję terminalową z oficjalnej strony claude.ai? Logowanie zostaje to samo.") + "\n\n"
+                    + L.T("Tak: instaluj. Nie: tylko zaloguj ponownie."), Text, MessageBoxButtons.YesNoCancel);
+            if (answer == DialogResult.Cancel || exe == null && answer != DialogResult.Yes) return;
+            if (answer == DialogResult.Yes)
             {
-                if (MessageBox.Show(this, L.T("Pobrać i zainstalować Claude Code z oficjalnej strony claude.ai?"), Text, MessageBoxButtons.YesNo) != DialogResult.Yes) return;
-                si = new ProcessStartInfo("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -Command \"irm https://claude.ai/install.ps1 | iex; Read-Host 'Nacisnij Enter, a potem kliknij przycisk jeszcze raz, aby sie zalogowac'\"");
+                si = new ProcessStartInfo("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -Command \"irm https://claude.ai/install.ps1 | iex; Read-Host 'Nacisnij Enter, aby zamknac to okno. Jesli serwer pokaze, ze trzeba sie zalogowac, kliknij przycisk jeszcze raz'\"");
             }
             else si = new ProcessStartInfo(exe, "auth login");
             si.UseShellExecute = false;

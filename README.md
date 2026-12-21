@@ -98,7 +98,8 @@ w zakładce **Parowanie i ustawienia**. Potem stary komputer dostaje nowy progra
 ## Co musi być na serwerze
 
 - **Claude Code** (program `claude.exe`) zalogowany na konto Claude z dostępem do Claude Code, np. Pro lub Max. Przycisk w oknie serwera instaluje go
-  i otwiera logowanie. Robi się to raz: przeglądarka służy tylko do zalogowania i potem może być zamknięta.
+  i otwiera logowanie. Wystarczy też wtyczka Claude Code w VS Code (VS Code nie musi być otwarte), ale wtedy ten sam przycisk
+  proponuje doinstalowanie wersji terminalowej, żeby serwer nie zależał od VS Code. Robi się to raz: przeglądarka służy tylko do zalogowania i potem może być zamknięta.
 - Uruchomiony `AgentXP-Serwer.exe` (może być zminimalizowany), włączony komputer i internet.
 - **Nie są potrzebne**: aplikacja Claude na komputer, otwarta strona claude.ai ani klucz API (jeśli jest ustawiony w systemie, program go pomija).
   Samo zalogowanie w przeglądarce lub w aplikacji Claude nie wystarczy.

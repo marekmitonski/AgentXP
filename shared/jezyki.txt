@@ -1546,3 +1546,27 @@ Wykonuję kroki
 	Realizando pasos
 	Étapes
 	A executar passos
+Claude Code: {0}
+	Claude Code: {0}
+	Claude Code: {0}
+	Claude Code: {0}
+	Claude Code : {0}
+	Claude Code: {0}
+Serwer używa teraz Claude Code z wtyczki VS Code. Po odinstalowaniu VS Code albo wtyczki przestanie działać.
+	The server now uses Claude Code from the VS Code extension. It will stop working if VS Code or the extension is uninstalled.
+	Der Server nutzt Claude Code aus der VS-Code-Erweiterung. Wird VS Code oder die Erweiterung entfernt, funktioniert er nicht mehr.
+	El servidor usa ahora Claude Code de la extensión de VS Code. Dejará de funcionar si se desinstala VS Code o la extensión.
+	Le serveur utilise Claude Code de l'extension VS Code. Il ne fonctionnera plus si VS Code ou l'extension est désinstallé.
+	O servidor usa agora o Claude Code da extensão do VS Code. Deixará de funcionar se o VS Code ou a extensão for desinstalado.
+Doinstalować samodzielną wersję terminalową z oficjalnej strony claude.ai? Logowanie zostaje to samo.
+	Install the standalone terminal version from the official claude.ai site? Your sign-in stays the same.
+	Die eigenständige Terminal-Version von der offiziellen Seite claude.ai installieren? Die Anmeldung bleibt gleich.
+	¿Instalar la versión de terminal independiente desde la web oficial claude.ai? El inicio de sesión no cambia.
+	Installer la version terminal autonome depuis le site officiel claude.ai ? La connexion reste la même.
+	Instalar a versão de terminal independente a partir do site oficial claude.ai? O início de sessão mantém-se.
+Tak: instaluj. Nie: tylko zaloguj ponownie.
+	Yes: install. No: only sign in again.
+	Ja: installieren. Nein: nur neu anmelden.
+	Sí: instalar. No: solo volver a iniciar sesión.
+	Oui : installer. Non : seulement se reconnecter.
+	Sim: instalar. Não: só iniciar sessão de novo.
