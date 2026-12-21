@@ -20,6 +20,8 @@ namespace AgentXP
         [System.Runtime.InteropServices.DllImport("user32.dll")]
         static extern bool AllowSetForegroundWindow(int pid);
 
+        public const string AppName = "AgentXP-Serwer";
+
         [STAThread]
         static void Main(string[] args)
         {
@@ -30,6 +32,9 @@ namespace AgentXP
             Theme.Accent = Color.FromArgb(30, 138, 90);
             Application.SetCompatibleTextRenderingDefault(false);
             var core = new ServerCore();
+            var s = core.Settings;
+            if (!s.AutostartKnown) { s.Autostart = Autostart.Exists(AppName); s.Save(); } // wersje do 1.6.9 trzymały to tylko w rejestrze
+            if (s.Autostart) Autostart.Apply(AppName, true);
             var form = new ServerForm(core);
             try { core.Start(); }
             catch (SocketException e)
@@ -56,24 +61,6 @@ namespace AgentXP
             if (args.Contains(Autostart.Background)) form.HideToTray(); else form.Show();
             Application.Run();
             core.Stop();
-        }
-    }
-
-    /// Uruchamianie razem z Windows, dla bieżącego użytkownika (Claude jest zalogowany na jego konto).
-    static class Autostart
-    {
-        public const string Background = "--w-tle";
-        const string Key = @"Software\Microsoft\Windows\CurrentVersion\Run", Name = "AgentXP-Serwer";
-        static string Command { get { return "\"" + Application.ExecutablePath + "\" " + Background; } }
-
-        public static bool On
-        {
-            get { using (var k = Registry.CurrentUser.OpenSubKey(Key)) return k != null && Command.Equals(k.GetValue(Name) as string, StringComparison.OrdinalIgnoreCase); }
-            set
-            {
-                using (var k = Registry.CurrentUser.CreateSubKey(Key))
-                    if (value) k.SetValue(Name, Command); else k.DeleteValue(Name, false);
-            }
         }
     }
 
@@ -146,12 +133,14 @@ namespace AgentXP
             exec.CheckedChanged += delegate { core.Settings.AllowExec = exec.Checked; core.Settings.Save(); };
             new ToolTip().SetToolTip(exec, L.T("Potrzebne do pracy z dokumentami Office, kompilacji itp.\nTakie programy nie są ograniczone do folderu roboczego."));
             setupPage.Controls.Add(exec);
-            var auto = new CheckBox { Text = L.T("Uruchamiaj razem z Windows (w tle)"), Checked = Autostart.On };
+            var auto = new CheckBox { Text = L.T("Uruchamiaj razem z Windows (w tle)"), Checked = core.Settings.Autostart };
             auto.SetBounds(446, 138, 340, 22);
             auto.CheckedChanged += delegate
             {
-                try { Autostart.On = auto.Checked; }
-                catch (Exception e) { core.Write(L.F("nie udało się: {0}", e.Message)); }
+                core.Settings.Autostart = auto.Checked;
+                core.Settings.Save();
+                string err = Autostart.Apply(ServerProgram.AppName, auto.Checked);
+                if (err != null) core.Write(L.F("nie udało się: {0}", err));
             };
             setupPage.Controls.Add(auto);
             language.DropDownStyle = ComboBoxStyle.DropDownList;

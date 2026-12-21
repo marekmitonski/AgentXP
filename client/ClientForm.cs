@@ -20,7 +20,9 @@ namespace AgentXP
             string lang = "";
             foreach (KeyValuePair<string, string> kv in Ini.Load("klient.ini")) if (kv.Key == "jezyk") lang = kv.Value;
             L.Init(lang);
-            Application.Run(new ClientForm(lang));
+            ClientForm f = new ClientForm(lang);
+            if (Array.IndexOf(args, Autostart.Background) >= 0) f.WindowState = FormWindowState.Minimized;
+            Application.Run(f);
         }
     }
 
@@ -31,6 +33,9 @@ namespace AgentXP
         readonly Button add = new Button(), remove = new Button(), toggle = new Button();
         readonly ListView folders = new ListView();
         readonly ComboBox mode = new ComboBox();
+        readonly CheckBox startBox = new CheckBox(), viewBox = new CheckBox();
+        const string AppName = "AgentXP-Klient";
+        readonly ToolTip tip = new ToolTip();
         readonly Label status = new Label();
         readonly ChatPanel panel;
         readonly List<SavedServer> saved = new List<SavedServer>(); // pierwszy = ostatnio używany
@@ -59,7 +64,7 @@ namespace AgentXP
             StartPosition = FormStartPosition.CenterScreen;
 
             BuildTop();
-            panel = new ChatPanel(ChatPanel.FromPc, Font, 236);
+            panel = new ChatPanel(ChatPanel.FromPc, Font, 282);
             panel.SetBounds(0, 40, 880, 562);
             panel.Anchor = TL | AnchorStyles.Right | AnchorStyles.Bottom;
             panel.Post = PostChat;
@@ -74,6 +79,7 @@ namespace AgentXP
             core.OnMessage = delegate(Msg m) { Ui(delegate { FromServer(m); }); };
             core.Ops.Approve = Approve;
             screen = new ScreenShare(this, core);
+            screen.NoAsk = viewBox.Checked;
             core.Ops.TakeScreen = screen.ForAgent;
             core.Ops.Steer = Steer;
 
@@ -189,7 +195,29 @@ namespace AgentXP
                 core.Ops.Mode = mode.SelectedIndex;
                 SaveSettings();
             };
-            p.Controls.AddRange(new Control[] { folders, add, remove, toggle, mode });
+            Place(startBox, L.T("Uruchamiaj razem z Windows"), 10, 228, 244, 22, BL);
+            startBox.CheckedChanged += delegate
+            {
+                if (loading) return;
+                string err = Autostart.Apply(AppName, startBox.Checked);
+                if (err != null) status.Text = L.F("nie udało się: {0}", err);
+                SaveSettings();
+            };
+            Place(viewBox, L.T("Podgląd ekranu bez pytania"), 10, 252, 244, 22, BL);
+            tip.SetToolTip(viewBox, L.T("Komputer z Windows 11 może w każdej chwili oglądać ten ekran. Gdy to robi, na górze ekranu jest czerwony pasek."));
+            viewBox.CheckedChanged += delegate
+            {
+                if (loading) return;
+                if (viewBox.Checked && MessageBox.Show(this, L.T("Komputer z Windows 11 będzie mógł w każdej chwili oglądać ten ekran, bez pytania. Gdy to robi, na górze ekranu widać czerwony pasek.\n\nWłączyć?"),
+                    "AgentXP", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
+                {
+                    viewBox.Checked = false;
+                    return;
+                }
+                screen.NoAsk = viewBox.Checked;
+                SaveSettings();
+            };
+            p.Controls.AddRange(new Control[] { folders, add, remove, toggle, mode, startBox, viewBox });
         }
 
         // ---------- foldery i ustawienia ----------
@@ -236,12 +264,15 @@ namespace AgentXP
                 if (kv.Key == "kod") old.Code = kv.Value;
                 else if (kv.Key == "adres") old.Address = kv.Value;
                 else if (kv.Key == "serwer") { SavedServer s = SavedServer.Parse(kv.Value); if (s != null) saved.Add(s); }
+                else if (kv.Key == "autostart") startBox.Checked = kv.Value == "1";
+                else if (kv.Key == "ekran") viewBox.Checked = kv.Value == "1";
                 else if (kv.Key == "zgody") { if (!int.TryParse(kv.Value, out m) || m < 0 || m > 2) m = FileOps.AskDangerous; }
                 else if (kv.Key == "folder" && kv.Value.Length > 3)
                     try { AddShare(kv.Value.Substring(3), kv.Value.StartsWith("rw|")); } catch { }
             }
             if (Proto.NormalizeCode(old.Code).Length == 12) saved.Add(old);
             mode.SelectedIndex = m;
+            if (startBox.Checked) Autostart.Apply(AppName, true); // ścieżka mogła się zmienić
             core.Ops.Mode = m;
         }
 
@@ -251,6 +282,8 @@ namespace AgentXP
             List<KeyValuePair<string, string>> l = new List<KeyValuePair<string, string>>();
             foreach (SavedServer s in saved) l.Add(new KeyValuePair<string, string>("serwer", s.ToString()));
             l.Add(new KeyValuePair<string, string>("jezyk", languageCode));
+            l.Add(new KeyValuePair<string, string>("autostart", startBox.Checked ? "1" : "0"));
+            l.Add(new KeyValuePair<string, string>("ekran", viewBox.Checked ? "1" : "0"));
             l.Add(new KeyValuePair<string, string>("zgody", mode.SelectedIndex.ToString()));
             foreach (Share s in core.Ops.Shares)
                 l.Add(new KeyValuePair<string, string>("folder", (s.Write ? "rw|" : "ro|") + s.Path));

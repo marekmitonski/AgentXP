@@ -17,6 +17,7 @@ namespace AgentXP
         readonly Form owner;
         readonly ClientCore core;
         bool asking, refused;
+        public bool NoAsk;   // użytkownik pozwolił oglądać ekran bez pytania (pasek i tak jest widoczny)
         volatile bool on;
         bool wanted;      // serwer nadal czeka
         byte[] last;      // żeby nie wysyłać drugi raz tego samego
@@ -79,9 +80,9 @@ namespace AgentXP
             if (refused) { Refuse(); return; }
             if (on) { Send(); return; }
             if (asking) return;
-            asking = true;
-            DialogResult r;
-            try
+            DialogResult r = DialogResult.Yes;
+            asking = !NoAsk;
+            if (!NoAsk) try
             {
                 r = MessageBox.Show(owner, L.F("Pokazywać ekran tego komputera na komputerze {0}?\n\nBędzie widać wszystko, także rzeczy spoza udostępnionych folderów. Podgląd można w każdej chwili przerwać.", server),
                     "AgentXP", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2, (MessageBoxOptions)0x40000); // MB_TOPMOST

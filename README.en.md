@@ -20,6 +20,7 @@ The windows are available in English, German, Spanish, French, Portuguese and Po
    Tick **Start with Windows** if the server should start by itself after you sign in.
 2. On the old computer run `AgentXP-Klient.exe`, choose the server from the list and enter the pairing code shown in the server window.
 3. Click **Add...** and choose the folders the agent may see.
+4. Tick **Start with Windows** on both computers if they should start by themselves. **Screen view without asking** on the old computer lets you view its screen from Windows 11 at any time (a red bar still shows on the old computer while you do).
 
 It is the same file for every system. What you may have to install first:
 

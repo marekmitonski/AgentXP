@@ -1456,3 +1456,27 @@ Naciskam
 	Pulsando
 	Touche
 	A premir
+Uruchamiaj razem z Windows
+	Start with Windows
+	Mit Windows starten
+	Iniciar con Windows
+	Démarrer avec Windows
+	Iniciar com o Windows
+Podgląd ekranu bez pytania
+	Screen view without asking
+	Bildschirm ohne Rückfrage
+	Ver pantalla sin preguntar
+	Affichage sans demander
+	Ver ecrã sem perguntar
+Komputer z Windows 11 może w każdej chwili oglądać ten ekran. Gdy to robi, na górze ekranu jest czerwony pasek.
+	The Windows 11 computer may view this screen at any time. While it does, a red bar is shown at the top of the screen.
+	Der Windows-11-Computer darf diesen Bildschirm jederzeit ansehen. Währenddessen ist oben ein roter Balken zu sehen.
+	El equipo con Windows 11 puede ver esta pantalla en cualquier momento. Mientras lo hace, arriba aparece una barra roja.
+	L'ordinateur Windows 11 peut regarder cet écran à tout moment. Pendant ce temps, une barre rouge est affichée en haut.
+	O computador com Windows 11 pode ver este ecrã a qualquer momento. Enquanto o faz, aparece uma barra vermelha no topo.
+Komputer z Windows 11 będzie mógł w każdej chwili oglądać ten ekran, bez pytania. Gdy to robi, na górze ekranu widać czerwony pasek.\n\nWłączyć?
+	The Windows 11 computer will be able to view this screen at any time, without asking. While it does, a red bar is shown at the top of the screen.\n\nTurn this on?
+	Der Windows-11-Computer kann diesen Bildschirm dann jederzeit ohne Rückfrage ansehen. Währenddessen ist oben ein roter Balken zu sehen.\n\nEinschalten?
+	El equipo con Windows 11 podrá ver esta pantalla en cualquier momento, sin preguntar. Mientras lo hace, arriba aparece una barra roja.\n\n¿Activar?
+	L'ordinateur Windows 11 pourra regarder cet écran à tout moment, sans demander. Pendant ce temps, une barre rouge est affichée en haut.\n\nActiver ?
+	O computador com Windows 11 poderá ver este ecrã a qualquer momento, sem perguntar. Enquanto o faz, aparece uma barra vermelha no topo.\n\nAtivar?

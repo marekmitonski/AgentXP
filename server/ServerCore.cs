@@ -15,7 +15,7 @@ namespace AgentXP
     public class Settings
     {
         public string Id, Code, ClaudePath = "", Model = "", Language = "";
-        public bool AllowExec;
+        public bool AllowExec, Autostart, AutostartKnown;
         readonly Dictionary<string, string> oldSessions = // z wersji 1.0
             new Dictionary<string, string>();
         readonly object sync = new object();
@@ -30,6 +30,7 @@ namespace AgentXP
                 else if (kv.Key == "claude") s.ClaudePath = kv.Value;
                 else if (kv.Key == "model") s.Model = kv.Value;
                 else if (kv.Key == "jezyk") s.Language = kv.Value;
+                else if (kv.Key == "autostart") { s.Autostart = kv.Value == "1"; s.AutostartKnown = true; }
                 else if (kv.Key == "programy") s.AllowExec = kv.Value == "1";
                 else if (kv.Key.StartsWith("rozmowa.")) s.oldSessions[kv.Key.Substring(8)] = kv.Value;
             }
@@ -48,7 +49,7 @@ namespace AgentXP
             {
                 var l = new List<KeyValuePair<string, string>>();
                 Action<string, string> add = (k, v) => l.Add(new KeyValuePair<string, string>(k, v));
-                add("id", Id); add("kod", Code); add("claude", ClaudePath); add("model", Model); add("jezyk", Language); add("programy", AllowExec ? "1" : "0");
+                add("id", Id); add("kod", Code); add("claude", ClaudePath); add("model", Model); add("jezyk", Language); add("programy", AllowExec ? "1" : "0"); add("autostart", Autostart ? "1" : "0");
                 foreach (var kv in oldSessions) add("rozmowa." + kv.Key, kv.Value);
                 Ini.Save("serwer.ini", l);
             }

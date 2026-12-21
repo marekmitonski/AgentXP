@@ -62,7 +62,7 @@ Nie ma instalatora, każdy program to jeden plik.
 2. Kliknij **Zainstaluj / zaloguj Claude**, jeśli napis „Claude” nie jest zielony. Więcej w części „Co musi być na serwerze”.
 3. Kliknij **Odblokuj w zaporze** (jednorazowo).
 4. Zaznacz **Uruchamiaj razem z Windows (w tle)**, jeśli serwer ma startować sam po zalogowaniu. Znajdziesz go wtedy jako ikonę przy zegarze.
-   Jeśli później przeniesiesz plik programu, zaznacz to ponownie.
+   Ustawienie przetrwa aktualizację, a nawet przeniesienie pliku programu: wpis w Windows poprawia się przy każdym starcie.
 
 **Stary komputer**
 
@@ -81,6 +81,9 @@ Nie ma instalatora, każdy program to jeden plik.
 2. Otworzy się lista serwerów widocznych w sieci (później: przycisk **Serwery...**). Wybierz swój, wpisz kod parowania
    z okna serwera i kliknij **Połącz**. Jeśli go nie widać, wpisz adres IP z okna serwera.
 3. Kliknij **Dodaj...** i wskaż foldery dla agenta.
+4. Zaznacz **Uruchamiaj razem z Windows**, jeśli klient ma startować sam (zminimalizowany) i od razu łączyć się z serwerem.
+5. Zaznacz **Podgląd ekranu bez pytania**, jeśli chcesz z Windows 11 oglądać ekran tego komputera w dowolnej chwili, także gdy nikogo przy nim nie ma.
+   Czerwony pasek „Ekran jest oglądany” i tak pojawia się na górze ekranu, dopóki podgląd jest otwarty.
 
 Następnym razem klient połączy się sam z ostatnio używanym serwerem. Kody innych serwerów też pamięta.
 
@@ -123,7 +126,8 @@ Pisz na dole okna i naciśnij Enter (Shift+Enter to nowa linia). Na pole tekstow
   wcześniejszą odpowiedź. Pomija pliki, które ktoś później zmienił, oraz większe niż 50 MB. Nie cofa skutków poleceń i programów.
   Działa do zamknięcia programu na starym komputerze.
 - **Ekran** (na serwerze, w zakładce **Rozmowy**): pokazuje ekran starego komputera, odświeżany mniej więcej co sekundę. To sam podgląd, bez sterowania.
-  Na starym komputerze trzeba się za każdym razem zgodzić. Przez cały czas widać tam czerwony pasek z przyciskiem **Przerwij**.
+  Na starym komputerze trzeba się za każdym razem zgodzić, chyba że zaznaczono tam **Podgląd ekranu bez pytania**.
+  Można jednocześnie oglądać kilka komputerów: wybierz komputer z listy i kliknij **Ekran**, każdy otwiera się w osobnym oknie. Przez cały czas widać tam czerwony pasek z przyciskiem **Przerwij**.
 - **Praca agenta**: nad polem tekstowym widać, że agent pracuje, od ilu sekund i co właśnie robi (np. „Czytam: C:\Dane\a.txt”).
 - **Sterowanie**: agent może klikać, przewijać i pisać na starym komputerze, np. żeby zmienić ustawienie w Panelu sterowania.
   Najpierw pyta o zgodę, która obowiązuje do końca jego odpowiedzi. Okno AgentXP chowa się wtedy na pasek zadań, a na górze ekranu
