@@ -91,6 +91,9 @@ namespace AgentXP
 
         public string Current { get { return current; } }
 
+        readonly Panel right = new Panel();
+        bool canSnip, progressOn, moreOn, answersOn, stripOn; // Visible kłamie, gdy okno jest schowane
+
         public ChatPanel(string origin, Font font, int extraHeight)
         {
             me = origin;
@@ -98,7 +101,7 @@ namespace AgentXP
             bold = new Font(font, FontStyle.Bold);
             Size = new Size(860, 520);
 
-            Panel left = new Panel(), right = new Panel();
+            Panel left = new Panel();
             left.Size = new Size(260, 520);
             right.Size = new Size(600, 520);
             Extra.Size = new Size(260, extraHeight);
@@ -196,7 +199,7 @@ namespace AgentXP
             answers.Anchor = BL | AnchorStyles.Right;
             answers.AutoScroll = true;
             answers.Visible = false;
-            bool canSnip = origin == FromPc;
+            canSnip = origin == FromPc;
             Place(snip, L.T("Wycinek"), 498, 460, 92, 24, BR);
             snip.Visible = canSnip;
             tip.SetToolTip(snip, L.T("Zaznacz fragment ekranu i dołącz go do wiadomości"));
@@ -224,6 +227,10 @@ namespace AgentXP
             stop.Click += delegate { Send(Cmd("stop")); };
             Theme.Primary(send);
             right.Controls.AddRange(new Control[] { model, notes, undo, chat, progress, strip, answers, input, more, send, snip, stop });
+            // Układ prawej strony liczy Arrange, a nie kotwice: przy zminimalizowanym oknie kotwice zapamiętywały
+            // złe odległości i po przywróceniu rozmowa zasłaniała pole tekstowe (zgłoszone z Windows 7).
+            foreach (Control c in right.Controls) c.Anchor = TL;
+            right.Resize += delegate { Arrange(); };
 
             left.Dock = DockStyle.Left;
             right.Dock = DockStyle.Fill;
@@ -287,9 +294,7 @@ namespace AgentXP
             send.Enabled = online && t != null;
             send.Text = question != null ? L.T("Odpowiedz") : busy ? L.T("Dodaj") : L.T("Wyślij");
             bool split = send.Enabled && busy && question == null;
-            more.Visible = split;
-            send.Width = split ? 74 : 92;
-            send.Left = more.Right - 92; // zwężony przycisk kończy się tuż przed strzałką
+            if (moreOn != split) { moreOn = more.Visible = split; Arrange(); }
             tip.SetToolTip(send, split ? L.T("Agent przeczyta to przy następnym kroku. Strzałka obok: wyślij dopiero po zakończeniu pracy.") : "");
             undo.Enabled = online && t != null && !busy && t.Undo > 0;
             notes.Enabled = online || me == FromServer && threads.Count > 0;
@@ -662,23 +667,41 @@ namespace AgentXP
                 progress.Text = text;
             }
             else activity = "";
-            if (progress.Visible == on) return;
-            progress.Visible = on;
+            if (progressOn == on) return;
+            progressOn = progress.Visible = on;
             Relayout();
         }
 
         void Relayout()
         {
-            List<byte[]> l = PicturesOf(current);
+            answersOn = answers.Visible = question != null;
+            stripOn = strip.Visible = PicturesOf(current).Count > 0;
+            Arrange();
+        }
+
+        /// Rozkłada prawą stronę według jej rozmiaru (projekt: 600 x 520).
+        void Arrange()
+        {
+            int w = right.ClientSize.Width, h = right.ClientSize.Height;
+            if (w < 300 || h < 250) return; // okno zminimalizowane albo za małe: zostaje poprzedni układ
+            int dx = w - 600, dy = h - 520, full = 582 + dx;
+            model.Width = 270 + dx;
+            notes.Left = 334 + dx;
+            undo.Left = 450 + dx;
+            input.SetBounds(8, 428 + dy, 482 + dx, 82);
+            int sendHeight = canSnip ? 30 : 48;
+            send.SetBounds(498 + dx, 428 + dy, moreOn ? 74 : 92, sendHeight); // zwężony kończy się tuż przed strzałką
+            more.SetBounds(574 + dx, 428 + dy, 16, sendHeight);
+            snip.SetBounds(498 + dx, 460 + dy, 92, 24);
+            stop.SetBounds(498 + dx, (canSnip ? 486 : 482) + dy, 92, canSnip ? 24 : 28);
             // Od dołu: pole tekstowe, odpowiedzi, obrazy, praca agenta; reszta miejsca dla rozmowy.
             int y = input.Top - 8;
-            if (question != null) { y -= AnswersHeight; answers.Top = y; }
-            if (l.Count > 0) { y -= StripHeight; strip.Top = y; }
-            if (progress.Visible) { y -= ProgressHeight; progress.Top = y; }
-            answers.Visible = question != null;
-            strip.Visible = l.Count > 0;
-            if (chat.Height == y - chat.Top) return;
-            chat.Height = y - chat.Top;
+            if (answersOn) { y -= AnswersHeight; answers.SetBounds(8, y, full, AnswersHeight); }
+            if (stripOn) { y -= StripHeight; strip.SetBounds(8, y, full, StripHeight); }
+            if (progressOn) { y -= ProgressHeight; progress.SetBounds(8, y, full, ProgressHeight); }
+            Rectangle c = new Rectangle(8, 30, full, Math.Max(20, y - 30));
+            if (chat.Bounds == c) return;
+            chat.Bounds = c;
             ScrollDown();
         }
 
